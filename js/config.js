@@ -11,3 +11,7 @@ const EMAIL_DOMAIN = 'ls25.app';
 /* Kontingent deines Supabase-Tarifs (Free). Nur für die Anzeige auf der Status-Seite.
    Bei einem anderen Tarif hier die Werte anpassen. */
 const PLAN = { name: 'Free', dbMB: 500, storageMB: 1024 };
+
+/* Öffentlicher Schlüssel für Benachrichtigungen (erzeugt mit tools/vapid-keys.html, siehe supabase/README-benachrichtigungen.txt).
+   Solange er leer ist, sind Benachrichtigungen ausgeschaltet. */
+const VAPID_PUBLIC_KEY = 'BBxuTeu-mHjLYnXlGAnv8c55HbpWVxgcNuNZf390o_yxBHsQytoAW8a5wdC_yKCrvUnqijbPUBggZxUK8afYmaI';

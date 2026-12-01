@@ -1,2 +1,4 @@
 docs/*.txt
 sql/*.sql
+supabase/*
+tools/vapid-keys.html

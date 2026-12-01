@@ -1,6 +1,16 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.4.0';
 const CHANGELOG = [
+  {
+    version: '2.4.0', date: '27.11.2026', title: 'Benachrichtigungen',
+    items: [
+      'Push-Benachrichtigungen auf Handy und PC, einschaltbar in den Einstellungen',
+      'Meldung, wenn dir eine Aufgabe zugewiesen oder abgenommen wird',
+      'Erinnerung, wenn eine Aufgabe bald fällig ist (1 Stunde vorher, bei Aufgaben ohne Uhrzeit um 9 Uhr am Fälligkeitstag)',
+      'Meldung, wenn es ein neues Update gibt',
+      'Aufgaben können jetzt eine Uhrzeit haben'
+    ]
+  },
   {
     version: '2.3.0', date: '25.11.2026', title: 'Datenschutz und Datenbank-Status',
     items: [

@@ -79,7 +79,8 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
       <div class="col-6"><label class="form-label" for="tStatus">Status</label><select class="form-select" id="tStatus"></select></div>
       <div class="col-6"><label class="form-label" for="tPrio">Priorität</label><select class="form-select" id="tPrio"></select></div>
       <div class="col-6"><label class="form-label" for="tDue">Fällig am</label><input class="form-control" type="date" id="tDue"></div>
-      <div class="col-6"><label class="form-label" for="tFarm">Farm</label><select class="form-select" id="tFarm"></select></div>
+      <div class="col-6"><label class="form-label" for="tTime">Uhrzeit (optional)</label><input class="form-control" type="time" id="tTime"></div>
+      <div class="col-12"><label class="form-label" for="tFarm">Farm</label><select class="form-select" id="tFarm"></select></div>
       <div class="col-12"><label class="form-label">Zuständig</label><div id="pickUsers"></div></div>
       <div class="col-12"><label class="form-label">Fahrzeuge</label><div id="pickVeh"></div></div>
       <div class="col-12"><label class="form-label" for="tLabels">Labels</label><input class="form-control" id="tLabels" placeholder="mit Komma trennen, z. B. Ernte, Wartung"></div>
@@ -132,7 +133,7 @@ function card(t){return `
 <div class="card-task p-${t.prio} ${t.status==='Erledigt'?'done':''}" tabindex="0" draggable="true" ondragstart="drag(event,${t.id})" onclick="editTask(${t.id})" onkeydown="if(event.key==='Enter')editTask(${t.id})">
   <div class="t">${esc(t.title)}</div>
   <div class="meta">
-    ${t.due?`<span class="chip ${late(t)?'late':''}">${late(t)?'Überfällig · ':''}${fmt(t.due)}</span>`:''}
+    ${t.due?`<span class="chip ${late(t)?'late':''}">${late(t)?'Überfällig · ':''}${fmt(t.due)}${t.dueTime?' '+t.dueTime:''}</span>`:''}
     <span class="chip">${FARMS[t.farm]}</span>
     ${chips(t)}
     ${avatars(t)}
@@ -175,7 +176,7 @@ function listHtml(list){
     <td data-label="Aufgabe"><a href="#" class="text-reset fw-semibold" onclick="event.stopPropagation();editTask(${t.id});return false">${esc(t.title)}</a>${chips(t)?`<div class="meta mt-1">${chips(t)}</div>`:''}</td>
     <td data-label="Status"><select class="form-select form-select-sm" aria-label="Status" ${can('tasks','edit')?'':'disabled'} onclick="event.stopPropagation()" onchange="setStatus(${t.id},this.value)">${STATUS.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></td>
     <td data-label="Zuständig">${(t.assignees||[]).length?t.assignees.map(n=>esc(dispName(n))).join(', '):'–'}</td>
-    <td data-label="Fällig">${t.due?`<span class="chip ${late(t)?'late':''}">${fmt(t.due)}</span>`:'–'}</td>
+    <td data-label="Fällig">${t.due?`<span class="chip ${late(t)?'late':''}">${fmt(t.due)}${t.dueTime?' '+t.dueTime:''}</span>`:'–'}</td>
     <td data-label="Priorität">${t.prio}</td><td data-label="Farm">${FARMS[t.farm]}</td></tr>`).join('')}
   </tbody></table></div></div>`}
 
@@ -216,7 +217,7 @@ function initPickers(t){
 const tm=()=>bootstrap.Modal.getOrCreateInstance($('taskModal'));
 const opts=(arr,sel,lab=x=>x)=>arr.map(x=>`<option value="${esc(Array.isArray(x)?x[0]:x)}" ${(Array.isArray(x)?x[0]:x)===sel?'selected':''}>${esc(lab(x))}</option>`).join('');
 function fillForm(t){
-  $('tId').value=t.id||'';$('tName').value=t.title;$('tDesc').value=t.desc;$('tDue').value=t.due;
+  $('tId').value=t.id||'';$('tName').value=t.title;$('tDesc').value=t.desc;$('tDue').value=t.due;$('tTime').value=t.dueTime||'';
   $('tStatus').innerHTML=opts(STATUS,t.status);
   $('tPrio').innerHTML=opts(PRIO,t.prio);
   $('tFarm').innerHTML=opts(Object.entries(FARMS),t.farm,x=>x[1]);
@@ -229,10 +230,10 @@ function fillForm(t){
   document.querySelectorAll('#taskModal input:not([type=hidden]),#taskModal select,#taskModal textarea,#taskModal .btn-hay,#taskModal .pick button').forEach(e=>e.disabled=ro);
   tm().show();
 }
-function newTask(st){if(!can('tasks','add'))return;fillForm({title:'',desc:'',status:st,assignees:[],vehicles:[],due:'',prio:'Normal',farm:S.farm==='alle'?'beide':S.farm})}
+function newTask(st){if(!can('tasks','add'))return;fillForm({title:'',desc:'',status:st,assignees:[],vehicles:[],due:'',dueTime:'',prio:'Normal',farm:S.farm==='alle'?'beide':S.farm})}
 function editTask(id){fillForm(data.tasks.find(t=>t.id===id))}
 function saveTask(e){e.preventDefault();
-  const o={title:$('tName').value.trim(),desc:$('tDesc').value.trim(),status:$('tStatus').value,assignees:[...pick.users.sel],due:$('tDue').value,prio:$('tPrio').value,farm:$('tFarm').value,vehicles:[...pick.veh.sel],labels:[...new Set($('tLabels').value.split(',').map(x=>x.trim()).filter(Boolean))],checklist:cl};
+  const o={title:$('tName').value.trim(),desc:$('tDesc').value.trim(),status:$('tStatus').value,assignees:[...pick.users.sel],due:$('tDue').value,dueTime:$('tDue').value?$('tTime').value:'',prio:$('tPrio').value,farm:$('tFarm').value,vehicles:[...pick.veh.sel],labels:[...new Set($('tLabels').value.split(',').map(x=>x.trim()).filter(Boolean))],checklist:cl};
   const id=Number($('tId').value);
   if(id)Object.assign(data.tasks.find(t=>t.id===id),o);else data.tasks.push({id:Date.now(),...o});
   save();tm().hide();render()}
