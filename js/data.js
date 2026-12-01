@@ -49,13 +49,13 @@ const vLocal = r => ({ id: r.id, farm: r.farm, cat: r.cat, marke: r.marke, model
 const tRow = (t, vids) => ({
   id: t.id, title: t.title, descr: t.desc || '', status: t.status,
   assignees: (t.assignees || []).map(n => UIDS[n]).filter(Boolean),
-  due: t.due || null, prio: t.prio, farm: t.farm, vehicles: (t.vehicles || []).filter(id => vids.has(id)),
+  due: t.due || null, due_time: (t.due && t.dueTime) ? t.dueTime : null, prio: t.prio, farm: t.farm, vehicles: (t.vehicles || []).filter(id => vids.has(id)),
   labels: t.labels || [], checklist: t.checklist || []
 });
 const tLocal = r => ({
   id: r.id, title: r.title, desc: r.descr || '', status: r.status,
   assignees: (r.assignees || []).map(id => NAMES[id]).filter(Boolean),
-  due: r.due || '', prio: r.prio, farm: r.farm, vehicles: (r.vehicles || []).map(Number), labels: r.labels || [], checklist: r.checklist || []
+  due: r.due || '', dueTime: r.due_time ? String(r.due_time).slice(0, 5) : '', prio: r.prio, farm: r.farm, vehicles: (r.vehicles || []).map(Number), labels: r.labels || [], checklist: r.checklist || []
 });
 
 const pRow = p => ({ id: p.id, title: p.title, body: p.body || '', author: UIDS[p.author] || null, created_at: p.created, updated_at: p.updated });
@@ -85,7 +85,7 @@ async function init(opts = {}) {
   const err = pr.error || ve.error || ta.error;
   if (err) { alert('Die Daten konnten nicht geladen werden: ' + err.message); return never; }
 
-  const users = pr.data.map(u => ({ id: u.id, name: u.username, role: u.role, farm: u.farm, dept: u.dept, perms: u.perms, active: u.active, display: u.display_name || '', theme: u.theme || 'light', avatar_v: Number(u.avatar_v) || 0 }));
+  const users = pr.data.map(u => ({ id: u.id, name: u.username, role: u.role, farm: u.farm, dept: u.dept, perms: u.perms, active: u.active, display: u.display_name || '', theme: u.theme || 'light', avatar_v: Number(u.avatar_v) || 0, push_prefs: u.push_prefs || {} }));
   users.forEach(u => { UIDS[u.name] = u.id; NAMES[u.id] = u.name; });
   ME = users.find(u => u.id === me.id);
   applyTheme(ME.theme);

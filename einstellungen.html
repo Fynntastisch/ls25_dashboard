@@ -64,6 +64,11 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
   </div>
 
   <div class="panel p-4 mb-4">
+    <h2 class="h5 mb-3"><i class="bi bi-bell" aria-hidden="true"></i> Benachrichtigungen</h2>
+    <div id="pushBox"></div>
+  </div>
+
+  <div class="panel p-4 mb-4">
     <h2 class="h5 mb-3"><i class="bi bi-phone" aria-hidden="true"></i> App installieren</h2>
     <p class="mb-3" id="appInfo">Installiere das Dashboard wie eine App: eigenes Symbol auf dem Startbildschirm und Start ohne Adressleiste.</p>
     <button class="btn btn-hay d-none" data-install onclick="installApp()"><i class="bi bi-download" aria-hidden="true"></i> App installieren</button>
@@ -154,6 +159,53 @@ document.querySelectorAll('input[name=theme]').forEach(r=>r.addEventListener('ch
   else showToast('Darstellung gespeichert.');
 }));
 
+/* ---------- Benachrichtigungen ---------- */
+const PUSH_TYPES=[['assigned','dir eine Aufgabe zugewiesen wird'],['removed','dir eine Aufgabe abgenommen wird'],['due','eine deiner Aufgaben bald fällig ist'],['update','es ein neues Update gibt']];
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64ToBytes=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function currentSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
+async function renderPush(){
+  const box=$('pushBox');
+  if(!VAPID_PUBLIC_KEY){box.innerHTML='<p class="text-secondary mb-0">Benachrichtigungen sind noch nicht eingerichtet. Der Betreiber muss zuerst den Schlüssel in der Konfiguration eintragen.</p>';return}
+  if(!pushSupported()){
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent);
+    box.innerHTML=`<p class="text-secondary mb-0">${ios?'Auf dem iPhone und iPad funktionieren Benachrichtigungen nur in der installierten App (iOS 16.4 oder neuer). Installiere die App wie weiter unten beschrieben und öffne die Einstellungen dort noch einmal.':'Dieser Browser unterstützt keine Benachrichtigungen.'}</p>`;return}
+  const sub=await currentSub(),denied=Notification.permission==='denied',prefs=me.push_prefs||{};
+  box.innerHTML=`${denied?'<div class="alert alert-warning py-2">Benachrichtigungen sind für diese Seite im Browser blockiert. Erlaube sie in den Website-Einstellungen des Browsers und lade die Seite neu.</div>':''}
+   <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="pushOn" ${sub?'checked':''} ${denied?'disabled':''} onchange="togglePush(this.checked)"><label class="form-check-label" for="pushOn">Auf diesem Gerät benachrichtigen</label></div>
+   ${sub?`<div class="mb-3"><div class="small text-secondary mb-1">Benachrichtige mich, wenn …</div>${PUSH_TYPES.map(([k,l])=>`<div class="form-check"><input class="form-check-input" type="checkbox" id="pp_${k}" ${prefs[k]!==false?'checked':''} onchange="savePushPrefs()"><label class="form-check-label" for="pp_${k}">${l}</label></div>`).join('')}</div>
+   <button class="btn btn-outline-dark" onclick="sendTest()"><i class="bi bi-send" aria-hidden="true"></i> Testnachricht senden</button>`:''}`;
+}
+async function togglePush(on){
+  try{
+    if(on){
+      const perm=await Notification.requestPermission();
+      if(perm!=='granted'){showToast('Ohne Erlaubnis des Browsers geht es nicht.','warning');return renderPush()}
+      const reg=await navigator.serviceWorker.ready;
+      const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(VAPID_PUBLIC_KEY)});
+      const j=sub.toJSON();
+      const {error}=await sb.rpc('register_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});
+      if(error) throw error;
+      showToast('Benachrichtigungen sind eingeschaltet.');
+    }else{
+      const sub=await currentSub();
+      if(sub){await sb.rpc('unregister_push',{p_endpoint:sub.endpoint});await sub.unsubscribe()}
+      showToast('Benachrichtigungen sind ausgeschaltet.');
+    }
+  }catch(e){showToast('Das hat nicht geklappt: '+(e.message||e)+' (Wurde supabase-update-10.sql ausgeführt?)','danger')}
+  renderPush();
+}
+async function savePushPrefs(){
+  const p={};PUSH_TYPES.forEach(([k])=>p[k]=$('pp_'+k).checked);
+  const {error}=await sb.rpc('set_my_push_prefs',{p});
+  if(error) return showToast('Speichern fehlgeschlagen: '+error.message,'danger');
+  me.push_prefs=p;showToast('Auswahl gespeichert.');
+}
+async function sendTest(){
+  const {error}=await sb.rpc('send_test_push');
+  showToast(error?'Test fehlgeschlagen: '+error.message:'Testnachricht ist unterwegs und kommt in wenigen Sekunden.',error?'danger':'success');
+}
+
 /* ---------- App installieren ---------- */
 function renderAppHelp(){
   if(IS_APP){$('appInfo').textContent='Du nutzt gerade die installierte App.';return}
@@ -168,12 +220,13 @@ function renderAppHelp(){
 $('topbar').innerHTML=skel.topbar();
 $('avatarBox').innerHTML='<div class="placeholder-glow d-flex align-items-center gap-3" role="status"><span class="visually-hidden">Wird geladen …</span><span class="placeholder rounded-circle" style="width:96px;height:96px"></span><span class="placeholder" style="width:180px;height:2.4rem"></span></div>';
 $('acct').innerHTML=skel.rows(3);
+$('pushBox').innerHTML=skel.rows(2);
 
 init().then(()=>{
   data=DATA;me=ME;
   $('topbar').outerHTML=topbarHtml('','Einstellungen',{fluid:false});
   document.querySelector('input[name=theme][value='+(me.theme==='dark'?'dark':'light')+']').checked=true;
-  renderAvatar();renderAppHelp();
+  renderAvatar();renderAppHelp();renderPush();
   $('acct').innerHTML=`<dl class="row mb-0">
     <dt class="col-sm-4">Name</dt><dd class="col-sm-8">${esc(me.display||me.name)}</dd>
     <dt class="col-sm-4">Login-Name</dt><dd class="col-sm-8">${esc(me.name)}</dd>
