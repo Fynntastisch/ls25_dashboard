@@ -97,7 +97,15 @@ function gaugeCard(title,pct,used,total,note){
 const fmtFree=(total,used,pct)=>total.replace(/[\d.,]+/,m=>{const t=parseFloat(m.replace(',','.'));return (t*(1-pct/100)).toFixed(t>=10?0:1).replace('.',',')});
 const fact=(icon,label,value,sub)=>`<div class="col-6 col-md-4 col-lg-3"><div class="panel p-3 h-100"><div class="small text-secondary mb-1"><i class="bi bi-${icon} me-1" aria-hidden="true"></i>${label}</div><div class="fact-n">${value}</div>${sub?`<div class="small text-secondary">${sub}</div>`:''}</div></div>`;
 
-function render(ping,db,auth,store){
+const deviceName=ua=>{ua=ua||'';const os=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Gerät';const br=/Edg\//.test(ua)?'Edge':/Firefox/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'';return br?os+' · '+br:os};
+function devicesPanel(dev){
+  const head='<h2 class="h6 mb-3"><i class="bi bi-bell me-1" aria-hidden="true"></i> Benachrichtigungen';
+  if(!dev||!dev.ok||!Array.isArray(dev.r)) return `<div class="panel p-3 mt-3">${head}</h2><div class="small text-secondary">Keine Angaben. Wurde supabase-update-11.sql in Supabase ausgeführt?</div></div>`;
+  const rows=dev.r;
+  return `<div class="panel p-3 mt-3">${head} · ${rows.length} ${rows.length===1?'Gerät':'Geräte'}</h2>${rows.length?`<div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Account</th><th>Gerät</th><th>Seit</th><th>Letzter Versuch</th><th>Ergebnis</th></tr></thead><tbody>${rows.map(d=>`<tr><td>${esc(d.user_name)}</td><td>${esc(deviceName(d.ua))}</td><td>${fmtDate(d.created_at)}</td><td>${fmtDate(d.last_attempt)}</td><td>${d.last_status==null?'<span class="text-secondary">noch keine Nachricht</span>':d.last_status==='ok'?'<span class="text-success">zugestellt</span>':`<span class="text-danger">${esc(d.last_status)}</span>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="small text-secondary">Noch kein Gerät hat Benachrichtigungen eingeschaltet.</div>'}</div>`;
+}
+
+function render(ping,db,auth,store,dev){
   const s=db.ok?db.r:null, dbLimit=PLAN.dbMB*MB, stLimit=PLAN.storageMB*MB;
   const dbPct=s?s.db_bytes/dbLimit*100:null, stPct=s&&s.storage_bytes!=null?s.storage_bytes/stLimit*100:null;
   let banner;
@@ -117,6 +125,7 @@ function render(ping,db,auth,store){
     const max=Math.max(1,...s.tables.map(t=>t.bytes));
     h+=`<div class="panel p-3"><h2 class="h6 mb-3"><i class="bi bi-table me-1" aria-hidden="true"></i> Tabellen</h2>${s.tables.map(t=>`<div class="mb-3"><div class="d-flex justify-content-between small"><span class="fw-semibold">${esc(t.name)}</span><span class="text-secondary">${t.rows} Zeilen · ${fmtBytes(t.bytes)}</span></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(2,t.bytes/max*100)}%"></div></div></div>`).join('')}<div class="small text-secondary">${esc(s.version)}</div></div>`;
   }
+  h+=devicesPanel(dev);
   $('statusWrap').innerHTML=h;
   $('checked').textContent='Zuletzt geprüft: '+new Date().toLocaleTimeString('de-DE');
 }
@@ -124,13 +133,14 @@ function render(ping,db,auth,store){
 async function load(){
   if(busy) return; busy=true;
   $('overlay').hidden=false;$('statusWrap').classList.add('busy');
-  const [ping,db,auth,store]=await Promise.all([
+  const [ping,db,auth,store,dev]=await Promise.all([
     timed(async()=>{const {error}=await sb.from('profiles').select('id',{head:true,count:'exact'});if(error)throw error;return true}),
     timed(async()=>{const {data:d,error}=await sb.rpc('db_status');if(error)throw error;return d}),
     timed(async()=>{const r=await fetch(SUPABASE_URL+'/auth/v1/health',{headers:{apikey:SUPABASE_KEY}});if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}),
-    timed(async()=>{const {error}=await sb.storage.from('avatars').list(me.id,{limit:1});if(error)throw error;return true})
+    timed(async()=>{const {error}=await sb.storage.from('avatars').list(me.id,{limit:1});if(error)throw error;return true}),
+    timed(async()=>{const {data:d,error}=await sb.rpc('push_devices');if(error)throw error;return d})
   ]);
-  render(ping,db,auth,store);
+  render(ping,db,auth,store,dev);
   $('overlay').hidden=true;$('statusWrap').classList.remove('busy');busy=false;
 }
 function setAuto(on){

@@ -163,6 +163,23 @@ document.querySelectorAll('input[name=theme]').forEach(r=>r.addEventListener('ch
 const PUSH_TYPES=[['assigned','dir eine Aufgabe zugewiesen wird'],['removed','dir eine Aufgabe abgenommen wird'],['due','eine deiner Aufgaben bald fällig ist'],['update','es ein neues Update gibt']];
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64ToBytes=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+/* Gerät mit dem aktuellen Schlüssel verbinden (eine alte Verbindung mit anderem Schlüssel wird ersetzt) */
+async function ensureSub(reg){
+  const key=b64ToBytes(VAPID_PUBLIC_KEY);let sub=await reg.pushManager.getSubscription();
+  if(sub){
+    const cur=sub.options&&sub.options.applicationServerKey?new Uint8Array(sub.options.applicationServerKey):null;
+    if(!cur||cur.length!==key.length||cur.some((v,i)=>v!==key[i])){await sub.unsubscribe();sub=null}
+  }
+  return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+}
+const deviceName=ua=>{ua=ua||'';const os=/iPhone|iPad/.test(ua)?'iPhone/iPad':/Android/.test(ua)?'Android':/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'Mac':/Linux/.test(ua)?'Linux':'Gerät';const br=/Edg\//.test(ua)?'Edge':/Firefox/.test(ua)?'Firefox':/Chrome|CriOS/.test(ua)?'Chrome':/Safari/.test(ua)?'Safari':'';return br?os+' · '+br:os};
+const fmtDev=d=>d?new Date(d).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–';
+async function fillDevices(){
+  const el=$('pushDevices');if(!el) return;
+  const {data:d,error}=await sb.rpc('my_push_devices');
+  if(error||!Array.isArray(d)||!d.length){el.innerHTML='';return}
+  el.innerHTML='<div class="text-secondary mb-1">Deine Geräte</div>'+d.map(x=>`<div class="d-flex flex-wrap gap-2 mb-1"><strong>${esc(deviceName(x.ua))}</strong><span class="text-secondary">seit ${fmtDev(x.created_at)}</span>${x.last_status==null?'<span class="text-secondary">noch keine Nachricht erhalten</span>':x.last_status==='ok'?`<span class="text-success">zuletzt zugestellt ${fmtDev(x.last_attempt)}</span>`:`<span class="text-danger">Fehler ${fmtDev(x.last_attempt)}: ${esc(x.last_status)}</span>`}</div>`).join('');
+}
 async function currentSub(){const reg=await navigator.serviceWorker.ready;return reg.pushManager.getSubscription()}
 async function renderPush(){
   const box=$('pushBox');
@@ -174,7 +191,8 @@ async function renderPush(){
   box.innerHTML=`${denied?'<div class="alert alert-warning py-2">Benachrichtigungen sind für diese Seite im Browser blockiert. Erlaube sie in den Website-Einstellungen des Browsers und lade die Seite neu.</div>':''}
    <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" id="pushOn" ${sub?'checked':''} ${denied?'disabled':''} onchange="togglePush(this.checked)"><label class="form-check-label" for="pushOn">Auf diesem Gerät benachrichtigen</label></div>
    ${sub?`<div class="mb-3"><div class="small text-secondary mb-1">Benachrichtige mich, wenn …</div>${PUSH_TYPES.map(([k,l])=>`<div class="form-check"><input class="form-check-input" type="checkbox" id="pp_${k}" ${prefs[k]!==false?'checked':''} onchange="savePushPrefs()"><label class="form-check-label" for="pp_${k}">${l}</label></div>`).join('')}</div>
-   <button class="btn btn-outline-dark" onclick="sendTest()"><i class="bi bi-send" aria-hidden="true"></i> Testnachricht senden</button>`:''}`;
+   <button class="btn btn-outline-dark" onclick="sendTest()"><i class="bi bi-send" aria-hidden="true"></i> Testnachricht senden</button><div id="pushDevices" class="small mt-3"></div>`:''}`;
+  if(sub) fillDevices();
 }
 async function togglePush(on){
   try{
@@ -182,14 +200,16 @@ async function togglePush(on){
       const perm=await Notification.requestPermission();
       if(perm!=='granted'){showToast('Ohne Erlaubnis des Browsers geht es nicht.','warning');return renderPush()}
       const reg=await navigator.serviceWorker.ready;
-      const sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(VAPID_PUBLIC_KEY)});
+      const sub=await ensureSub(reg);
       const j=sub.toJSON();
       const {error}=await sb.rpc('register_push',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_ua:navigator.userAgent});
       if(error) throw error;
+      try{localStorage.setItem('ls25_push_user',me.id)}catch(e){}
       showToast('Benachrichtigungen sind eingeschaltet.');
     }else{
       const sub=await currentSub();
       if(sub){await sb.rpc('unregister_push',{p_endpoint:sub.endpoint});await sub.unsubscribe()}
+      try{localStorage.removeItem('ls25_push_user')}catch(e){}
       showToast('Benachrichtigungen sind ausgeschaltet.');
     }
   }catch(e){showToast('Das hat nicht geklappt: '+(e.message||e)+' (Wurde supabase-update-10.sql ausgeführt?)','danger')}
@@ -204,6 +224,7 @@ async function savePushPrefs(){
 async function sendTest(){
   const {error}=await sb.rpc('send_test_push');
   showToast(error?'Test fehlgeschlagen: '+error.message:'Testnachricht ist unterwegs und kommt in wenigen Sekunden.',error?'danger':'success');
+  if(!error) setTimeout(renderPush,5000);
 }
 
 /* ---------- App installieren ---------- */
