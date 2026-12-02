@@ -91,6 +91,7 @@ async function init(opts = {}) {
   applyTheme(ME.theme);
   DATA = { users, vehicles: ve.data.map(vLocal), tasks: ta.data.map(tLocal), posts: (po.error ? [] : po.data).map(pLocal) };
   takeSnapshot();
+  setTimeout(() => { if (typeof syncPush === 'function') syncPush(); }, 1500);
 
   if (opts.roles && !opts.roles.includes(ME.role)) { location.replace('dashboard.html'); return never; }
   return DATA;

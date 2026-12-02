@@ -1,6 +1,15 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.4.1';
 const CHANGELOG = [
+  {
+    version: '2.4.1', date: '30.11.2026', title: 'Zuverlässigere Benachrichtigungen',
+    items: [
+      'Benachrichtigungen kommen jetzt auch bei geschlossener App und im Ruhezustand des Handys',
+      'Geräte werden automatisch neu verbunden, wenn die Verbindung veraltet ist',
+      'Einstellungen und Status-Seite zeigen, ob die letzte Nachricht zugestellt wurde',
+      'Hinweise für den Akku-Sparmodus in der Anleitung'
+    ]
+  },
   {
     version: '2.4.0', date: '27.11.2026', title: 'Benachrichtigungen',
     items: [
