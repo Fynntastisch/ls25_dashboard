@@ -14,4 +14,4 @@ const PLAN = { name: 'Free', dbMB: 500, storageMB: 1024 };
 
 /* Öffentlicher Schlüssel für Benachrichtigungen (erzeugt mit tools/vapid-keys.html, siehe supabase/README-benachrichtigungen.txt).
    Solange er leer ist, sind Benachrichtigungen ausgeschaltet. */
-const VAPID_PUBLIC_KEY = 'BAKak-IcHqWVDHS7jDVwTjrowXfOdBFAoNt0R1LHaqp9Wp9dp7mF07sdDrXaiGXfx--HXJNhww7n0i9hot7uNsg';
+const VAPID_PUBLIC_KEY = 'BLuB4vJ651D0acOqHpTAdrbMrVpU_MQp5gdHhhzILrzKmtv4pg-7VjHIK6RNGhZI075l30OVdBmqPYLLz2elY98';
