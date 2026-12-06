@@ -41,6 +41,8 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Elmcreek">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/weihnachten.css">
+<script src="js/weihnachten.js"></script>
 </head>
 <body>
 <div id="topbar"></div>
@@ -61,6 +63,19 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
       <label class="theme-opt"><input type="radio" class="form-check-input mt-0" name="theme" value="light"><span class="swatch swatch-light"></span><span><strong>Hell</strong><br><span class="small text-secondary">Weiße, helle Karten</span></span></label>
       <label class="theme-opt"><input type="radio" class="form-check-input mt-0" name="theme" value="dark"><span class="swatch swatch-dark"></span><span><strong>Dunkel</strong><br><span class="small text-secondary">Schwarze, dunkle Karten</span></span></label>
     </div>
+  </div>
+
+  <div class="panel p-4 mb-4">
+    <h2 class="h5 mb-3"><i class="bi bi-snow2" aria-hidden="true"></i> Weihnachtsdeko</h2>
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" role="switch" id="xmasToggle">
+      <label class="form-check-label" for="xmasToggle">Schneefall, Lichterkette und winterliche Bilder</label>
+    </div>
+    <div class="form-text mt-2">Gilt nur für dieses Gerät. Von Anfang Dezember bis zum 6. Januar ist die Deko automatisch an.</div>
+    <script>
+    (function(){var t=document.getElementById('xmasToggle');t.checked=!!window.XMAS_ON;
+      t.addEventListener('change',function(){xmasSet(t.checked);location.reload();});})();
+    </script>
   </div>
 
   <div class="panel p-4 mb-4">

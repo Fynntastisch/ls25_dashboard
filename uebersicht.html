@@ -36,6 +36,8 @@ a.stat:hover{transform:translateY(-3px);color:#fff}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Elmcreek">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/weihnachten.css">
+<script src="js/weihnachten.js"></script>
 </head>
 <body>
 <div id="topbar"></div>
@@ -81,7 +83,7 @@ function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
 function boot(){
   $('news').innerHTML=CHANGELOG.slice(0,1).map(c=>`<div class="mb-3"><div><span class="badge text-bg-dark me-2">${esc(c.version)}</span><span class="fw-semibold">${esc(c.title)}</span> <span class="small text-secondary">· ${esc(c.date)}</span></div><ul class="mb-0 mt-1">${c.items.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
   $('topbar').outerHTML=topbarHtml('uebersicht','Übersicht',{fluid:false});
-  $('hello').textContent=`Willkommen zurück, ${dispName(me.name)}!`;
+  $('hello').textContent=xmasGreeting(dispName(me.name))||`Willkommen zurück, ${dispName(me.name)}!`;
   const open=data.tasks.filter(t=>t.status!=='Erledigt');
   const late=open.filter(t=>t.due&&t.due<today&&(me.role==='chef'||(t.assignees||[]).includes(me.name)));
   const mine=open.filter(t=>(t.assignees||[]).includes(me.name)).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));

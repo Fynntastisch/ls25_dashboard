@@ -29,7 +29,7 @@ function topbarHtml(active, title, opts = {}) {
   const out = '<button class="btn btn-sm btn-hay" onclick="logout()">Abmelden <i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>';
   return `<nav class="navbar navbar-expand-xl topbar" data-bs-theme="dark" aria-label="Hauptmenü">
   <div class="${opts.fluid ? 'container-fluid px-3 px-xl-4' : 'container'} gap-2">
-    <a class="navbar-brand brand" href="uebersicht.html" title="Zur Übersicht"><img class="brand-logo" src="img/logo-nav.png" alt="Elmcreek Ranch, zur Übersicht"></a>
+    <a class="navbar-brand brand" href="uebersicht.html" title="Zur Übersicht"><img class="brand-logo" src="${xmasImg('logo-nav.png')}" alt="Elmcreek Ranch, zur Übersicht"></a>
     <button class="navbar-toggler order-2" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Menü öffnen oder schließen"><span class="navbar-toggler-icon"></span></button>
     <div class="collapse navbar-collapse order-3 order-xl-0" id="navMenu">
       <div class="navl d-flex flex-column flex-xl-row me-xl-auto py-2 py-xl-0">${navLinks(active)}</div>
@@ -51,7 +51,7 @@ function refreshTopbar(active, title, opts) {
 const skel = {
   loading: '<span class="visually-hidden">Wird geladen …</span>',
   topbar() {
-    return `<nav class="navbar topbar" aria-hidden="true"><div class="container py-1"><img class="brand-logo" src="img/logo-nav.png" alt="">
+    return `<nav class="navbar topbar" aria-hidden="true"><div class="container py-1"><img class="brand-logo" src="${xmasImg('logo-nav.png')}" alt="">
       <span class="placeholder-glow d-none d-lg-flex gap-3 ms-4 me-auto"><span class="placeholder rounded" style="width:90px;height:22px"></span><span class="placeholder rounded" style="width:80px;height:22px"></span><span class="placeholder rounded" style="width:90px;height:22px"></span></span>
       <span class="placeholder-glow ms-auto"><span class="placeholder rounded-pill" style="width:130px;height:28px"></span></span></div></nav>`;
   },

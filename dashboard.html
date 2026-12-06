@@ -41,6 +41,8 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Elmcreek">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="css/weihnachten.css">
+<script src="js/weihnachten.js"></script>
 </head>
 <body>
 <div id="app"></div>
@@ -101,7 +103,7 @@ ${topbar('Farm wählen')}
   <div class="row g-4">
     ${Object.entries(FARMS).map(([k,n])=>`
     <div class="col-md-6"><button class="farm-card ${k}" onclick="openFarm('${k}')" aria-label="${n} öffnen">
-      <img src="img/farm-${k}.webp" alt="" loading="lazy">
+      <img src="${xmasImg('farm-'+k+'.webp')}" alt="" loading="lazy">
       <span class="farm-card-body"><span class="farm-card-title">${n}</span><span class="farm-card-meta"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> ${data.vehicles.filter(v=>v.farm===k).length} Fahrzeuge im Fuhrpark</span></span>
       <span class="farm-card-go" aria-hidden="true"><i class="bi bi-chevron-right"></i></span>
     </button></div>`).join('')}
