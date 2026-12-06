@@ -1,0 +1,82 @@
+/* Weihnachts-Update (Version 2.5.0). Greift nur, wenn weihnachten.js die Klasse "xmas" am html-Element setzt. */
+
+/* ===== Winterliche Hintergründe ===== */
+html.xmas { background: #0f1626; }
+html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .5), rgba(12, 18, 36, .74)), url(../img/winter/bg-inner-m.webp) center / cover no-repeat; }
+html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .4), rgba(12, 18, 36, .66)), url(../img/winter/bg-farm-m.webp) center / cover no-repeat; }
+@media (min-width: 768px) {
+  html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .46), rgba(12, 18, 36, .72)), url(../img/winter/bg-inner.webp) center / cover no-repeat; }
+  html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .36), rgba(12, 18, 36, .62)), url(../img/winter/bg-farm.webp) center / cover no-repeat; }
+}
+html.xmas .hero { background: linear-gradient(90deg, rgba(10, 16, 34, .82) 0%, rgba(10, 16, 34, .45) 45%, rgba(10, 16, 34, .1) 100%), url(../img/winter/hero-cow-m.webp) 20% 30% / cover no-repeat; }
+@media (min-width: 768px) {
+  html.xmas .hero { background: linear-gradient(90deg, rgba(10, 16, 34, .8) 0%, rgba(10, 16, 34, .4) 45%, rgba(10, 16, 34, .08) 100%), url(../img/winter/hero-cow.webp) center 30% / cover no-repeat; }
+}
+/* Login */
+html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .3), rgba(12, 18, 36, .55)), url(../img/winter/bg-login-m.webp) center / cover no-repeat; }
+@media (min-width: 768px) {
+  html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .25), rgba(12, 18, 36, .5)), url(../img/winter/bg-login.webp) center / cover no-repeat; }
+}
+html.xmas .wrapper { background: rgba(14, 20, 38, .6); }
+
+/* Menüleiste in kühlem Dunkelblau, goldene Linie bleibt */
+html.xmas .topbar { background: rgba(12, 18, 34, .88); }
+
+/* ===== Lichterkette (Pixel-Art) unter der Menüleiste ===== */
+html.xmas .topbar::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 44px; pointer-events: none;
+  background: url(../img/winter/deko/lights-a.png) 0 0 / 264px 44px repeat-x;
+  image-rendering: pixelated;
+  animation: xmas-blink 2.4s steps(1) infinite;
+}
+@keyframes xmas-blink {
+  0%   { background-image: url(../img/winter/deko/lights-a.png); }
+  50%  { background-image: url(../img/winter/deko/lights-b.png); }
+}
+@media (max-width: 575.98px) { html.xmas .topbar::before { background-size: 198px 33px; height: 33px; } }
+
+/* ===== Schnee auf Karten: eine durchgehende Schneeschicht über die ganze Kartenbreite ===== */
+html.xmas .panel, html.xmas .post, html.xmas .wrapper, html.xmas .col-status { position: relative; }
+html.xmas .panel::before, html.xmas .post::before, html.xmas .wrapper::before, html.xmas .col-status::before {
+  content: ""; position: absolute; left: 0; right: 0; top: -16px; height: 24px; pointer-events: none; z-index: 2;
+  background: url(../img/winter/deko/snow-cap.png) 0 0 / 192px 24px repeat-x;
+  image-rendering: pixelated;
+  border-radius: 16px 16px 10px 10px;
+}
+html.xmas .wrapper::before { border-radius: 20px 20px 12px 12px; }
+
+/* ===== Weihnachtsszene: immer am unteren Bildschirmrand (Schneemann mit Geschenk, Bäume) ===== */
+html.xmas body { padding-bottom: 3.5rem; }
+/* Versionsnummer steht über dem Schnee */
+html.xmas .app-version { bottom: 46px; z-index: 6; text-shadow: 0 1px 3px rgba(0, 0, 0, .7); }
+.xmas-scene { position: fixed; left: 0; right: 0; bottom: 0; height: 190px; z-index: 5; overflow: hidden; pointer-events: none; image-rendering: pixelated; }
+.xmas-scene img { position: absolute; image-rendering: pixelated; }
+.xmas-scene .x-man { width: 156px; height: 168px; bottom: 22px; left: max(1.5rem, calc(50% - 540px)); }
+.xmas-scene .x-tree { width: 111px; height: 150px; bottom: 22px; right: max(1.5rem, calc(50% - 540px)); }
+.xmas-scene .x-tree.small { width: 74px; height: 100px; right: max(8rem, calc(50% - 400px)); bottom: 20px; }
+.xmas-scene .x-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; background: url(../img/winter/deko/snow-ground.png) 0 0 / 288px 42px repeat-x; }
+@media (max-width: 767.98px) {
+  .xmas-scene { height: 140px; }
+  .xmas-scene .x-man { width: 104px; height: 112px; }
+  .xmas-scene .x-tree { width: 74px; height: 100px; }
+  .xmas-scene .x-tree.small { display: none; }
+  .xmas-scene .x-ground { height: 30px; background-size: 192px 30px; }
+  html.xmas .app-version { bottom: 34px; }
+}
+/* Login: Szene nur, wenn genug Platz ist (sonst würde sie die Anmeldung überdecken) */
+@media (max-width: 899.98px), (max-height: 699.98px) { body.login-page .xmas-scene { display: none; } }
+
+/* Schneeflocke statt Raute im Hero, Flocken-Canvas */
+html.xmas .hero-divider { color: #cfe6ff; }
+html.xmas .hero-divider::before, html.xmas .hero-divider::after { background: rgba(207, 230, 255, .7); }
+.xmas-snow { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+
+/* Logo mit Mütze etwas größer atmen lassen */
+html.xmas .brand-logo { filter: drop-shadow(0 1px 4px rgba(0, 0, 0, .5)); }
+
+@media (prefers-reduced-motion: reduce) {
+  html.xmas .topbar::before { animation: none; }
+}
+
+/* Aufgaben-Board scrollt seitlich und würde den Schnee über den Spalten abschneiden: oben Platz schaffen */
+html.xmas .board { padding-top: 20px; margin-top: -20px; }

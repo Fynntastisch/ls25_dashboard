@@ -1,6 +1,17 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.4.1';
+const APP_VERSION = '2.5.0';
 const CHANGELOG = [
+  {
+    version: '2.5.0', date: '06.12.2026', title: 'Weihnachts-Update',
+    items: [
+      'Winterliche Bilder: verschneite Felder, Hauptfarm und Nebenfarm im Schnee',
+      'Sanfter Schneefall und eine blinkende Pixel-Lichterkette unter der Menüleiste',
+      'Durchgehende Schneeschicht auf den Karten und eine Weihnachtsmütze auf der Kuh im Logo',
+      'Weihnachtsszene am Seitenende mit Schneemann, Geschenk und Weihnachtsbäumen',
+      'Neue Begrüßung in der Übersicht, passend zur Adventszeit',
+      'In den Einstellungen lässt sich die Weihnachtsdeko pro Gerät ein- und ausschalten (bis zum 6. Januar automatisch an)'
+    ]
+  },
   {
     version: '2.4.1', date: '30.11.2026', title: 'Zuverlässigere Benachrichtigungen',
     items: [
