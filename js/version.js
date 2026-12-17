@@ -1,6 +1,18 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const CHANGELOG = [
+  {
+    version: '2.6.0', date: '06.12.2026', title: 'Statistik',
+    items: [
+      'Neue Seite „Statistik“ mit Reitern für Übersicht, Aktivität, Erledigt, Überzogen und Erfolge',
+      'Aktivität nach Tag, Bereich, Wochentag und Uhrzeit, dazu eine Heatmap und deine Serie aktiver Tage',
+      'Erledigte Aufgaben mit Pünktlichkeit, Priorität, Farm und Bearbeitungsdauer',
+      'Überzogene Aufgaben: aktuell überfällig, Verspätungsquote und wie spät du fertig warst',
+      'Erfolge zum Freischalten, zum Beispiel für pünktliche Serien',
+      'Chef und Developer können Einzelne oder das ganze Team auswerten',
+      'Voraussetzung: supabase-update-12.sql muss in Supabase ausgeführt werden'
+    ]
+  },
   {
     version: '2.5.0', date: '06.12.2026', title: 'Weihnachts-Update',
     items: [
