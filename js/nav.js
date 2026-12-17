@@ -9,6 +9,7 @@ function navLinks(active) {
   if (can('vehicles', 'view')) items.push(['dashboard.html', 'Fuhrpark', 'fuhrpark', 'truck']);
   if (can('tasks', 'view')) items.push(['aufgaben.html', 'Aufgaben', 'aufgaben', 'clipboard-check']);
   if (can('posts', 'view')) items.push(['infos.html', 'Infos', 'infos', 'info-circle']);
+  items.push(['statistik.html', 'Statistik', 'statistik', 'bar-chart-line']);
   let html = items.map(link).join('');
   if (ME.role === 'chef' || ME.role === 'dev') {
     const adm = [['mitarbeiter.html', 'Mitarbeiter', 'mitarbeiter', 'people'], ['logs.html', 'Protokoll', 'logs', 'journal-text'], ['status.html', 'Status', 'status', 'activity']];
