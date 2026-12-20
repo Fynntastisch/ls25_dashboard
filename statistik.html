@@ -218,7 +218,7 @@ function tabUebersicht(){
   const q=pct(onTime.length,withDue.length);
   let qPrev=null,donePrev=null,actPrev=null;
   if(prev){const dp=doneRows(prev[0],prev[1]),wd=dp.filter(r=>r.late!=null);qPrev=pct(wd.filter(r=>r.late===false).length,wd.length);donePrev=dp.length;actPrev=actRows().filter(r=>r.at>=prev[0]&&r.at<prev[1]).length}
-  const act=actRows().filter(inPeriod),lead=avg(done.filter(r=>r.created_at).map(r=>r.at-new Date(r.created_at)));
+  const act=actRows().filter(inPeriod),lead=avg(done.filter(r=>r.work_secs>0).map(r=>r.work_secs*1000));
   const od=overdueNow(),st=streaks(),wc=weekCompare();
   const created=tasks.filter(r=>r.kind==='angelegt'&&inPeriod(r)&&(!subject||r.user_id===subject.id)).length;
   let h=`<div class="row g-3 mb-3">
@@ -227,7 +227,7 @@ function tabUebersicht(){
     ${kpi('alarm','Gerade überfällig',`<span class="${od.length?'down':'up'}">${nf(od.length)}</span>`,'',od.length?'Siehe Reiter „Überzogen“':'Alles im Zeitplan')}
     ${kpi('activity','Aktivitäten',nf(act.length),delta(act.length,actPrev),'Ohne Anmeldungen')}
     ${kpi('fire','Serie aktiver Tage',`${nf(st.cur)} ${st.cur===1?'Tag':'Tage'}`,'',`Rekord: ${nf(st.best)} ${st.best===1?'Tag':'Tage'} in Folge`)}
-    ${kpi('hourglass-split','Ø Dauer bis erledigt',lead==null?'–':fmtDur(lead),'','Von „angelegt“ bis „Erledigt“')}
+    ${kpi('hourglass-split','Ø Arbeitszeit',lead==null?'–':fmtDur(lead),'','Nur Zeit im Status „In Arbeit“')}
   </div>`;
   const b=bucketize(actRows(),r=>r.at);
   h+=`<div class="row g-3 mb-3">${panel('Aktivität '+granName[b.gran],'bar-chart',bars(b.list.map(x=>({l:x.l,v:x.rows.length})),{label:'Aktivitäten '+granName[b.gran]}),'col-lg-8')}
@@ -284,7 +284,7 @@ function tabErledigt(){
   const byPrio=prios.map(p=>({l:p,v:done.filter(r=>r.prio===p).length,c:prioCol[p]}));
   const farmN={haupt:'Hauptfarm',neben:'Nebenfarm',beide:'Beide Farmen'};
   const byFarm=['haupt','neben','beide'].map(f=>({l:farmN[f],v:done.filter(r=>r.farm===f).length}));
-  const durs=done.filter(r=>r.created_at).map(r=>({r,ms:r.at-new Date(r.created_at)})).filter(x=>x.ms>=0);
+  const durs=done.filter(r=>r.work_secs>0).map(r=>({r,ms:r.work_secs*1000}));   /* nur erledigte Aufgaben mit gezählter Arbeitszeit */
   const fast=durs.length?durs.reduce((a,x)=>x.ms<a.ms?x:a):null,slow=durs.length?durs.reduce((a,x)=>x.ms>a.ms?x:a):null;
   const recent=[...done].sort((a,b)=>b.at-a.at).slice(0,8);
   return `<div class="row g-3 mb-3">
@@ -292,7 +292,7 @@ function tabErledigt(){
     ${panel('Pünktlichkeit','bullseye',`<div class="d-flex align-items-center gap-3">${ring(pct(onTime,withDue.length),'Pünktlich erledigt')}<div class="small">${withDue.length?`${nf(onTime)} von ${nf(withDue.length)} Aufgaben mit Termin waren pünktlich.`:'Noch keine erledigten Aufgaben mit Termin.'}${done.length-withDue.length?`<div class="text-secondary mt-1">${nf(done.length-withDue.length)} ohne Termin zählen nicht mit.</div>`:''}</div></div>`,'col-md-6 col-lg-4')}
     ${panel('Nach Priorität','flag',hbars(byPrio),'col-md-6 col-lg-4')}
     ${panel('Nach Farm','geo-alt',hbars(byFarm),'col-md-6 col-lg-4')}
-    ${panel('Bearbeitungsdauer','hourglass-split',durs.length?`<div class="row text-center g-2"><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(avg(durs.map(x=>x.ms)))}</div><div class="small text-secondary">Durchschnitt</div></div><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(fast.ms)}</div><div class="small text-secondary text-truncate" title="${esc(fast.r.title)}">Schnellste: ${esc(fast.r.title)}</div></div><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(slow.ms)}</div><div class="small text-secondary text-truncate" title="${esc(slow.r.title)}">Längste: ${esc(slow.r.title)}</div></div></div>`:empty,'col-md-6 col-lg-6')}
+    ${panel('Arbeitszeit','hourglass-split',durs.length?`<div class="row text-center g-2"><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(avg(durs.map(x=>x.ms)))}</div><div class="small text-secondary">Durchschnitt</div></div><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(fast.ms)}</div><div class="small text-secondary text-truncate" title="${esc(fast.r.title)}">Schnellste: ${esc(fast.r.title)}</div></div><div class="col-4"><div class="fs-5 fw-bold">${fmtDur(slow.ms)}</div><div class="small text-secondary text-truncate" title="${esc(slow.r.title)}">Längste: ${esc(slow.r.title)}</div></div></div><div class="small text-secondary mt-2">Nur Zeit im Status „In Arbeit“. Aufgaben ohne gezählte Zeit sind nicht enthalten.</div>`:empty,'col-md-6 col-lg-6')}
     ${panel('Zuletzt erledigt','list-task',`<ul class="list-unstyled mb-0 small">${recent.map(r=>`<li class="d-flex gap-2 py-1 border-bottom"><span class="text-truncate me-auto" title="${esc(r.title)}">${esc(r.title)}</span>${r.late===true?`<span class="down text-nowrap">${r.late_days} Tg. zu spät</span>`:'<span class="up text-nowrap">pünktlich</span>'}<span class="text-secondary text-nowrap">${fmtDay(r.at)}</span></li>`).join('')}</ul>`,'col-md-12 col-lg-6')}
   </div>`;
 }
