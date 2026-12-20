@@ -27,6 +27,11 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 .t{font-weight:600}
 .meta{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.5rem;font-size:.82rem}
 .chip{background:#efe9d8;border-radius:4px;padding:0 .4rem}
+.chip.work{background:#e3ecd7;color:#2f4a1f}
+.chip.work.run{background:var(--field);color:#fff}
+.chip.work.run::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:.35rem;animation:wpulse 1.6s infinite}
+@keyframes wpulse{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.chip.work.run::before{animation:none}}
 .late{background:var(--barn);color:#fff}
 .av{width:26px;height:26px;border-radius:50%;background:var(--soil);color:var(--hay);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;margin-left:auto}
 .panel{background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(43,33,24,.1)}
@@ -80,6 +85,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
     <div class="row g-3">
       <div class="col-6"><label class="form-label" for="tStatus">Status</label><select class="form-select" id="tStatus"></select></div>
       <div class="col-6"><label class="form-label" for="tPrio">Priorität</label><select class="form-select" id="tPrio"></select></div>
+      <div class="col-12" id="tWorkRow" hidden><div class="small"><i class="bi bi-stopwatch" aria-hidden="true"></i> Arbeitszeit: <strong id="tWork"></strong> <span id="tWorkState" class="text-secondary"></span></div><div class="form-text mt-0">Die Zeit läuft nur im Status „In Arbeit“. Bei „Pausiert“, „Prüfung“ und „Erledigt“ steht sie still.</div></div>
       <div class="col-6"><label class="form-label" for="tDue">Fällig am</label><input class="form-control" type="date" id="tDue"></div>
       <div class="col-6"><label class="form-label" for="tTime">Uhrzeit (optional)</label><input class="form-control" type="time" id="tTime"></div>
       <div class="col-12"><label class="form-label" for="tFarm">Farm</label><select class="form-select" id="tFarm"></select></div>
@@ -103,7 +109,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 <script src="js/version.js"></script>
 <script src="js/pwa.js"></script>
 <script>
-const STATUS=['Offen','In Arbeit','Prüfung','Erledigt'];
+const STATUS=['Offen','In Arbeit','Pausiert','Prüfung','Erledigt'];
 const PRIO=['Niedrig','Normal','Hoch'];
 const FARMS={haupt:'Hauptfarm',neben:'Nebenfarm',beide:'Beide Farmen'};
 let data,me;
@@ -129,8 +135,18 @@ function setView(v){S.view=v;render()}
 function late(t){return t.due&&t.due<today()&&t.status!=='Erledigt'}
 const avatars=t=>{const a=(t.assignees||[]).map(userByName).filter(Boolean);if(!a.length)return '';return `<span class="av-stack" title="${esc(a.map(u=>dispName(u.name)).join(', '))}">${a.slice(0,3).map(u=>avatarHtml(u,26)).join('')}${a.length>3?`<span class="avatar avatar-ph" style="width:26px;height:26px;font-size:.7rem">+${a.length-3}</span>`:''}</span>`};
 
+/* Zeit-Tracking: gezählte Zeit plus der gerade laufende Abschnitt (läuft nur bei "In Arbeit") */
+const workMs=t=>(t.workSecs||0)*1000+(t.workSince?Math.max(0,Date.now()-new Date(t.workSince).getTime()):0);
+function fmtWork(ms){const m=Math.floor(ms/60000);if(m<1)return '< 1 Min.';if(m<60)return m+' Min.';return Math.floor(m/60)+' Std. '+(m%60)+' Min.'}
+function workChip(t){if(!t.workSecs&&!t.workSince)return '';const run=!!t.workSince,txt=fmtWork(workMs(t));return `<span class="chip work ${run?'run':''}" data-work="${t.id}" title="${run?'Arbeitszeit, die Zeit läuft':'Arbeitszeit, die Zeit steht still'}" aria-label="Arbeitszeit ${txt}${run?', läuft':''}"><i class="bi bi-stopwatch" aria-hidden="true"></i> <span class="wt">${txt}</span></span>`}
+/* laufende Zeiten auf den Karten alle 30 Sekunden aktualisieren, ohne alles neu zu zeichnen */
+setInterval(()=>{if(!data)return;document.querySelectorAll('.chip.work.run').forEach(el=>{const t=data.tasks.find(x=>x.id===Number(el.dataset.work)),w=el.querySelector('.wt');if(t&&w)w.textContent=fmtWork(workMs(t))})},30000);
+function syncWork(){store.syncWork(data).then(ok=>{if(ok)render()})}
+/* sofortige Anzeige, bis die Datenbank die echten Werte liefert (gleiche Regeln wie der Trigger in supabase-update-13.sql) */
+function trackLocal(t,st){const was=t.status==='In Arbeit',now=st==='In Arbeit';if(was&&!now){t.workSecs=Math.floor(workMs(t)/1000);t.workSince=''}else if(!was&&now){t.workSince=new Date().toISOString()}}
+
 const vehs=t=>(t.vehicles||[]).map(id=>data.vehicles.find(v=>v.id===id)).filter(Boolean);
-function chips(t){const vs=vehs(t),c=t.checklist||[];return vs.slice(0,2).map(v=>`<span class="chip" title="${esc(v.marke+' '+v.modell)}">${esc(v.kz)}</span>`).join('')+(vs.length>2?`<span class="chip" title="${esc(vs.slice(2).map(v=>v.kz).join(', '))}">+${vs.length-2}</span>`:'')+(c.length?`<span class="chip">✓ ${c.filter(x=>x.done).length}/${c.length}</span>`:'')+(t.labels||[]).map(l=>`<span class="chip">#${esc(l)}</span>`).join('')}
+function chips(t){const vs=vehs(t),c=t.checklist||[];return workChip(t)+vs.slice(0,2).map(v=>`<span class="chip" title="${esc(v.marke+' '+v.modell)}">${esc(v.kz)}</span>`).join('')+(vs.length>2?`<span class="chip" title="${esc(vs.slice(2).map(v=>v.kz).join(', '))}">+${vs.length-2}</span>`:'')+(c.length?`<span class="chip">✓ ${c.filter(x=>x.done).length}/${c.length}</span>`:'')+(t.labels||[]).map(l=>`<span class="chip">#${esc(l)}</span>`).join('')}
 function card(t){return `
 <div class="card-task p-${t.prio} ${t.status==='Erledigt'?'done':''}" tabindex="0" draggable="true" ondragstart="drag(event,${t.id})" onclick="editTask(${t.id})" onkeydown="if(event.key==='Enter')editTask(${t.id})">
   <div class="t">${esc(t.title)}</div>
@@ -185,7 +201,7 @@ function listHtml(list){
 /* Drag and Drop */
 function drag(e,id){e.dataTransfer.setData('text/plain',id)}
 function drop(e,i){e.preventDefault();e.currentTarget.classList.remove('over');setStatus(Number(e.dataTransfer.getData('text/plain')),STATUS[i])}
-function setStatus(id,st){if(!can('tasks','edit'))return render();const t=data.tasks.find(x=>x.id===id);if(t){t.status=st;save();render()}}
+function setStatus(id,st){if(!can('tasks','edit'))return render();const t=data.tasks.find(x=>x.id===id);if(t){trackLocal(t,st);t.status=st;save();render();syncWork()}}
 
 /* Checkliste im Dialog */
 let cl=[];
@@ -228,6 +244,8 @@ function fillForm(t){
   $('tLabels').value=(t.labels||[]).join(', ');
   $('tDel').hidden=!(t.id&&canDelete());
   $('tTitle').textContent=t.id?'Aufgabe bearbeiten':'Neue Aufgabe';
+  $('tWorkRow').hidden=!t.id;
+  if(t.id){$('tWork').textContent=fmtWork(workMs(t));$('tWorkState').textContent=t.workSince?'(läuft)':'(steht still)'}
   const ro=!!t.id&&!can('tasks','edit');   /* ohne Bearbeiten-Recht nur ansehen */
   document.querySelectorAll('#taskModal input:not([type=hidden]),#taskModal select,#taskModal textarea,#taskModal .btn-hay,#taskModal .pick button').forEach(e=>e.disabled=ro);
   tm().show();
@@ -237,8 +255,9 @@ function editTask(id){fillForm(data.tasks.find(t=>t.id===id))}
 function saveTask(e){e.preventDefault();
   const o={title:$('tName').value.trim(),desc:$('tDesc').value.trim(),status:$('tStatus').value,assignees:[...pick.users.sel],due:$('tDue').value,dueTime:$('tDue').value?$('tTime').value:'',prio:$('tPrio').value,farm:$('tFarm').value,vehicles:[...pick.veh.sel],labels:[...new Set($('tLabels').value.split(',').map(x=>x.trim()).filter(Boolean))],checklist:cl};
   const id=Number($('tId').value);
-  if(id)Object.assign(data.tasks.find(t=>t.id===id),o);else data.tasks.push({id:Date.now(),...o});
-  save();tm().hide();render()}
+  if(id){const t=data.tasks.find(x=>x.id===id);trackLocal(t,o.status);Object.assign(t,o)}
+  else data.tasks.push({id:Date.now(),...o,workSecs:0,workSince:o.status==='In Arbeit'?new Date().toISOString():''});
+  save();tm().hide();render();syncWork()}
 function delTask(){
   if(!canDelete())return;
   const id=Number($('tId').value),t=data.tasks.find(x=>x.id===id);

@@ -1,6 +1,18 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.7.0';
 const CHANGELOG = [
+  {
+    version: '2.7.0', date: '20.12.2026', title: 'Zeit-Tracking und Status „Pausiert“',
+    items: [
+      'Neuer Status „Pausiert“ bei den Aufgaben, im Board, in der Liste und im Dialog',
+      'Die Arbeitszeit läuft erst, wenn eine Aufgabe auf „In Arbeit“ gestellt wird',
+      'Bei „Pausiert“ steht die Zeit still und läuft weiter, sobald die Aufgabe wieder auf „In Arbeit“ steht',
+      'Bei „Prüfung“ und „Erledigt“ endet das Tracking, die gezählte Zeit bleibt erhalten',
+      'Die Arbeitszeit steht als Markierung auf der Aufgaben-Karte und im Dialog, laufende Zeiten sind grün hervorgehoben',
+      'Die Statistik zeigt jetzt die echte Arbeitszeit statt der Zeit seit dem Anlegen',
+      'Voraussetzung: supabase-update-13.sql muss in Supabase ausgeführt werden'
+    ]
+  },
   {
     version: '2.6.0', date: '06.12.2026', title: 'Statistik',
     items: [

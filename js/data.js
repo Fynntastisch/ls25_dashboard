@@ -55,7 +55,8 @@ const tRow = (t, vids) => ({
 const tLocal = r => ({
   id: r.id, title: r.title, desc: r.descr || '', status: r.status,
   assignees: (r.assignees || []).map(id => NAMES[id]).filter(Boolean),
-  due: r.due || '', dueTime: r.due_time ? String(r.due_time).slice(0, 5) : '', prio: r.prio, farm: r.farm, vehicles: (r.vehicles || []).map(Number), labels: r.labels || [], checklist: r.checklist || []
+  due: r.due || '', dueTime: r.due_time ? String(r.due_time).slice(0, 5) : '', prio: r.prio, farm: r.farm, vehicles: (r.vehicles || []).map(Number), labels: r.labels || [], checklist: r.checklist || [],
+  workSecs: Number(r.work_secs) || 0, workSince: r.work_since || ''   /* Arbeitszeit: gezählte Sekunden und Start des laufenden Abschnitts (nur lesen, gezählt wird in der Datenbank) */
 });
 
 const pRow = p => ({ id: p.id, title: p.title, body: p.body || '', author: UIDS[p.author] || null, created_at: p.created, updated_at: p.updated });
@@ -125,5 +126,14 @@ const store = {
       location.reload();
     });
     return chain;
+  },
+  /* Arbeitszeit (Tracking) wird in der Datenbank gezählt. Nach dem Speichern die aktuellen Werte holen. */
+  async syncWork(d) {
+    await chain;
+    const { data, error } = await sb.from('tasks').select('id, work_secs, work_since');
+    if (error || !data) return false;
+    const m = new Map(data.map(r => [r.id, r]));
+    d.tasks.forEach(t => { const r = m.get(t.id); if (r) { t.workSecs = Number(r.work_secs) || 0; t.workSince = r.work_since || ''; } });
+    return true;
   }
 };
