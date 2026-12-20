@@ -19,8 +19,10 @@ html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .3), rg
 }
 html.xmas .wrapper { background: rgba(14, 20, 38, .6); }
 
-/* Menüleiste in kühlem Dunkelblau, goldene Linie bleibt */
-html.xmas .topbar { background: rgba(12, 18, 34, .88); }
+/* Menüleiste in kühlem Dunkelblau, goldene Linie bleibt. Im Dunkelmodus übernehmen Kacheln und Spalten diese Farbe (--bar-bg, siehe theme.css) */
+html.xmas { --bar-bg: rgba(12, 18, 34, .88); --bar-solid: #0c1222; }
+html.xmas[data-bs-theme="dark"] { --card-bg: rgba(30, 41, 68, .98); }   /* Aufgaben-Karten etwas heller als die Spalte, aber bläulich statt braun */
+html.xmas:not([data-bs-theme="dark"]) .col-status { background: rgba(12, 18, 34, .6); }   /* Hellmodus: Spalten bläulich statt bräunlich */
 
 /* ===== Lichterkette (Pixel-Art) unter der Menüleiste ===== */
 html.xmas .topbar::before {
