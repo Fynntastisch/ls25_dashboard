@@ -12,11 +12,11 @@
 /* Hintergrund: abgedunkeltes Foto, fest hinter allen Seiten */
 html { background: #18110a; }
 body { background: none; color: #f6efe2; font-family: Poppins, "Segoe UI", system-ui, -apple-system, sans-serif; min-height: 100vh; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(18, 12, 6, .55), rgba(18, 12, 6, .74)), url(../img/bg-inner-m.webp) center / cover no-repeat; }
-body.bg-farm::before { background: linear-gradient(rgba(18, 12, 6, .35), rgba(18, 12, 6, .6)), url(../img/bg-farm-m.webp) center / cover no-repeat; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(rgba(18, 12, 6, .55), rgba(18, 12, 6, .74)), url(../img/inner-m.webp) center / cover no-repeat; }
+body.bg-farm::before { background: linear-gradient(rgba(18, 12, 6, .35), rgba(18, 12, 6, .6)), url(../img/farm-m.webp) center / cover no-repeat; }
 @media (min-width: 768px) {
-  body::before { background: linear-gradient(rgba(18, 12, 6, .5), rgba(18, 12, 6, .72)), url(../img/bg-inner.webp) center / cover no-repeat; }
-  body.bg-farm::before { background: linear-gradient(rgba(18, 12, 6, .3), rgba(18, 12, 6, .55)), url(../img/bg-farm.webp) center / cover no-repeat; }
+  body::before { background: linear-gradient(rgba(18, 12, 6, .5), rgba(18, 12, 6, .72)), url(../img/inner.webp) center / cover no-repeat; }
+  body.bg-farm::before { background: linear-gradient(rgba(18, 12, 6, .3), rgba(18, 12, 6, .55)), url(../img/farm.webp) center / cover no-repeat; }
 }
 main h1 { text-shadow: 0 1px 10px rgba(0, 0, 0, .55); }
 .app-version { color: rgba(255, 255, 255, .55) !important; }

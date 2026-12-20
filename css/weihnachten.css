@@ -2,20 +2,20 @@
 
 /* ===== Winterliche Hintergründe ===== */
 html.xmas { background: #0f1626; }
-html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .5), rgba(12, 18, 36, .74)), url(../img/winter/bg-inner-m.webp) center / cover no-repeat; }
-html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .4), rgba(12, 18, 36, .66)), url(../img/winter/bg-farm-m.webp) center / cover no-repeat; }
+html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .5), rgba(12, 18, 36, .74)), url(../img/winter/inner-m.webp) center / cover no-repeat; }
+html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .4), rgba(12, 18, 36, .66)), url(../img/winter/farm-m.webp) center / cover no-repeat; }
 @media (min-width: 768px) {
-  html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .46), rgba(12, 18, 36, .72)), url(../img/winter/bg-inner.webp) center / cover no-repeat; }
-  html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .36), rgba(12, 18, 36, .62)), url(../img/winter/bg-farm.webp) center / cover no-repeat; }
+  html.xmas body::before { background: linear-gradient(rgba(12, 18, 36, .46), rgba(12, 18, 36, .72)), url(../img/winter/inner.webp) center / cover no-repeat; }
+  html.xmas body.bg-farm::before { background: linear-gradient(rgba(12, 18, 36, .36), rgba(12, 18, 36, .62)), url(../img/winter/farm.webp) center / cover no-repeat; }
 }
 html.xmas .hero { background: linear-gradient(90deg, rgba(10, 16, 34, .82) 0%, rgba(10, 16, 34, .45) 45%, rgba(10, 16, 34, .1) 100%), url(../img/winter/hero-cow-m.webp) 20% 30% / cover no-repeat; }
 @media (min-width: 768px) {
   html.xmas .hero { background: linear-gradient(90deg, rgba(10, 16, 34, .8) 0%, rgba(10, 16, 34, .4) 45%, rgba(10, 16, 34, .08) 100%), url(../img/winter/hero-cow.webp) center 30% / cover no-repeat; }
 }
 /* Login */
-html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .3), rgba(12, 18, 36, .55)), url(../img/winter/bg-login-m.webp) center / cover no-repeat; }
+html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .3), rgba(12, 18, 36, .55)), url(../img/winter/login-m.webp) center / cover no-repeat; }
 @media (min-width: 768px) {
-  html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .25), rgba(12, 18, 36, .5)), url(../img/winter/bg-login.webp) center / cover no-repeat; }
+  html.xmas body.login-page { background: linear-gradient(rgba(12, 18, 36, .25), rgba(12, 18, 36, .5)), url(../img/winter/login.webp) center / cover no-repeat; }
 }
 html.xmas .wrapper { background: rgba(14, 20, 38, .6); }
 

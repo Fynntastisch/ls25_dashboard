@@ -9,10 +9,10 @@ body {
   display: flex; justify-content: center; align-items: center;
   min-height: 100vh;
   min-height: 100dvh;
-  background: linear-gradient(rgba(18, 12, 6, .3), rgba(18, 12, 6, .55)), url(../img/bg-login-m.webp) center / cover no-repeat;
+  background: linear-gradient(rgba(18, 12, 6, .3), rgba(18, 12, 6, .55)), url(../img/login-m.webp) center / cover no-repeat;
 }
 @media (min-width: 768px) {
-  body { background: linear-gradient(rgba(18, 12, 6, .25), rgba(18, 12, 6, .5)), url(../img/bg-login.webp) center / cover no-repeat; }
+  body { background: linear-gradient(rgba(18, 12, 6, .25), rgba(18, 12, 6, .5)), url(../img/login.webp) center / cover no-repeat; }
 }
 
 .wrapper {
