@@ -32,6 +32,25 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 .chip.work.run::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:.35rem;animation:wpulse 1.6s infinite}
 @keyframes wpulse{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.chip.work.run::before{animation:none}}
+/* Chat in der Aufgabe */
+.chat{border-top:1px solid var(--line);padding-top:.9rem}
+.chat-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:.6rem;margin-bottom:.6rem;padding-right:.15rem}
+.chat-empty{color:var(--surface-muted);font-size:.9rem}
+.chat-msg{display:flex;gap:.55rem;align-items:flex-start}
+.chat-bubble{background:var(--chip-bg);border-radius:12px;padding:.4rem .7rem;min-width:0;max-width:100%}
+.chat-meta{font-size:.78rem;color:var(--surface-muted);display:flex;gap:.5rem;align-items:center}
+.chat-meta strong{color:var(--surface-ink)}
+.chat-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem;color:var(--surface-ink)}
+.mention{background:rgba(240,180,41,.3);border-radius:4px;padding:0 .2rem;font-weight:600}
+.mention.me{background:var(--hay);color:#2a2118}
+.chat-del{border:0;background:none;color:var(--surface-muted);padding:0 .15rem;line-height:1}
+.chat-del:hover,.chat-del:focus-visible{color:#e5484d}
+.chat-input{display:flex;gap:.5rem;align-items:flex-end;position:relative}
+.chat-input textarea{resize:none}
+.mention-pop{position:absolute;left:0;right:3.2rem;bottom:100%;margin-bottom:.35rem;background:var(--card-bg);color:var(--surface-ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-height:210px;overflow:auto;z-index:5}
+.mention-pop button{display:flex;align-items:center;gap:.5rem;width:100%;border:0;background:none;color:inherit;text-align:left;padding:.4rem .6rem}
+.mention-pop button.on,.mention-pop button:hover{background:rgba(240,180,41,.25)}
+.mention-pop small{margin-left:auto;color:var(--surface-muted)}
 .late{background:var(--barn);color:#fff}
 .av{width:26px;height:26px;border-radius:50%;background:var(--soil);color:var(--hay);display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;margin-left:auto}
 .panel{background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(43,33,24,.1)}
@@ -93,6 +112,16 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
       <div class="col-12"><label class="form-label">Fahrzeuge</label><div id="pickVeh"></div></div>
       <div class="col-12"><label class="form-label" for="tLabels">Labels</label><input class="form-control" id="tLabels" placeholder="mit Komma trennen, z. B. Ernte, Wartung"></div>
     </div>
+  <section class="chat" id="tChat" hidden aria-label="Kommentare zur Aufgabe">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-chat-dots" aria-hidden="true"></i><strong>Kommentare</strong><span class="text-secondary small" id="tChatCount"></span></div>
+      <div class="chat-list" id="tChatList" role="log" aria-live="polite"></div>
+      <div class="chat-input">
+        <div class="mention-pop" id="tMention" role="listbox" aria-label="Person erwähnen" hidden></div>
+        <textarea class="form-control" id="tChatText" rows="2" maxlength="2000" placeholder="Nachricht schreiben … mit @ jemanden erwähnen" aria-label="Neue Nachricht"></textarea>
+        <button type="button" class="btn btn-hay" id="tChatSend" onclick="sendComment()" title="Senden" aria-label="Nachricht senden"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
+      </div>
+      <div class="form-text" id="tChatHint"></div>
+    </section>
   </div>
   <div class="modal-footer">
     <button type="button" class="btn btn-outline-danger me-auto" id="tDel" onclick="delTask()">Löschen</button>
@@ -146,7 +175,7 @@ function syncWork(){store.syncWork(data).then(ok=>{if(ok)render()})}
 function trackLocal(t,st){const was=t.status==='In Arbeit',now=st==='In Arbeit';if(was&&!now){t.workSecs=Math.floor(workMs(t)/1000);t.workSince=''}else if(!was&&now){t.workSince=new Date().toISOString()}}
 
 const vehs=t=>(t.vehicles||[]).map(id=>data.vehicles.find(v=>v.id===id)).filter(Boolean);
-function chips(t){const vs=vehs(t),c=t.checklist||[];return workChip(t)+vs.slice(0,2).map(v=>`<span class="chip" title="${esc(v.marke+' '+v.modell)}">${esc(v.kz)}</span>`).join('')+(vs.length>2?`<span class="chip" title="${esc(vs.slice(2).map(v=>v.kz).join(', '))}">+${vs.length-2}</span>`:'')+(c.length?`<span class="chip">✓ ${c.filter(x=>x.done).length}/${c.length}</span>`:'')+(t.labels||[]).map(l=>`<span class="chip">#${esc(l)}</span>`).join('')}
+function chips(t){const vs=vehs(t),c=t.checklist||[];return workChip(t)+commentChip(t)+vs.slice(0,2).map(v=>`<span class="chip" title="${esc(v.marke+' '+v.modell)}">${esc(v.kz)}</span>`).join('')+(vs.length>2?`<span class="chip" title="${esc(vs.slice(2).map(v=>v.kz).join(', '))}">+${vs.length-2}</span>`:'')+(c.length?`<span class="chip">✓ ${c.filter(x=>x.done).length}/${c.length}</span>`:'')+(t.labels||[]).map(l=>`<span class="chip">#${esc(l)}</span>`).join('')}
 function card(t){return `
 <div class="card-task p-${t.prio} ${t.status==='Erledigt'?'done':''}" tabindex="0" draggable="true" ondragstart="drag(event,${t.id})" onclick="editTask(${t.id})" onkeydown="if(event.key==='Enter')editTask(${t.id})">
   <div class="t">${esc(t.title)}</div>
@@ -248,6 +277,7 @@ function fillForm(t){
   if(t.id){$('tWork').textContent=fmtWork(workMs(t));$('tWorkState').textContent=t.workSince?'(läuft)':'(steht still)'}
   const ro=!!t.id&&!can('tasks','edit');   /* ohne Bearbeiten-Recht nur ansehen */
   document.querySelectorAll('#taskModal input:not([type=hidden]),#taskModal select,#taskModal textarea,#taskModal .btn-hay,#taskModal .pick button').forEach(e=>e.disabled=ro);
+  chatOpen(t.id||0);
   tm().show();
 }
 function newTask(st){if(!can('tasks','add'))return;fillForm({title:'',desc:'',status:st,assignees:[],vehicles:[],due:'',dueTime:'',prio:'Normal',farm:S.farm==='alle'?'beide':S.farm})}
@@ -263,11 +293,130 @@ function delTask(){
   const id=Number($('tId').value),t=data.tasks.find(x=>x.id===id);
   if(confirm(`Aufgabe „${t.title}“ wirklich löschen?`)){data.tasks=data.tasks.filter(x=>x.id!==id);save();tm().hide();render()}}
 
+/* ===== Chat in der Aufgabe (Kommentare) mit Erwähnungen ===== */
+const chat={task:0,list:[],counts:{},timer:null,busy:false,sig:'',picked:{}};
+const touchKb=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+const uById=id=>data.users.find(u=>u.id===id);
+const uName=u=>u?(u.display||u.name):'Gelöschter Account';
+const mentionable=u=>u.active&&(u.role==='chef'||(u.perms&&u.perms.tasks&&u.perms.tasks.view===true));
+const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const fmtTime=s=>{const d=new Date(s),t=d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});return d.toLocaleDateString('sv')===today()?'heute '+t:d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+t};
+const commentChip=t=>chat.counts[t.id]>0?`<span class="chip" title="Kommentare"><i class="bi bi-chat-dots" aria-hidden="true"></i> ${chat.counts[t.id]}</span>`:'';
+/* gespeicherte Form: @[Account-ID]. Anzeige: aktueller Name, eigene Erwähnungen hervorgehoben */
+const chatBody=b=>esc(b).replace(/@\[([0-9a-f-]{36})\]/gi,(m,id)=>{const u=uById(id.toLowerCase());return `<span class="mention${u&&u.id===me.id?' me':''}">@${esc(uName(u))}</span>`});
+/* getippte @Namen in @[Account-ID] umwandeln (längster Name zuerst, damit "Anna Maria" vor "Anna" passt) */
+function toTokens(text){
+  const pairs=[];data.users.filter(mentionable).forEach(u=>[...new Set([u.display,u.name].filter(Boolean))].forEach(n=>pairs.push([n,u.id])));
+  if(!pairs.length)return text;
+  pairs.sort((a,b)=>b[0].length-a[0].length);
+  const re=new RegExp('(^|[^\\p{L}\\p{N}_])@('+pairs.map(p=>escRe(p[0])).join('|')+')(?![\\p{L}\\p{N}_])','giu');
+  return text.replace(re,(m,pre,n)=>{const k=n.toLowerCase(),p=chat.picked[k]?[0,chat.picked[k]]:pairs.find(x=>x[0].toLowerCase()===k);return p?pre+'@['+p[1]+']':m});
+}
+function renderChat(scroll){
+  const box=$('tChatList'),near=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  box.innerHTML=chat.list.length?chat.list.map(c=>{const u=uById(c.user_id),del=c.user_id===me.id||me.role==='chef';
+    return `<div class="chat-msg">${avatarHtml(u,30)}<div class="chat-bubble"><div class="chat-meta"><strong>${esc(uName(u))}</strong><span>${fmtTime(c.created_at)}</span>${del?`<button type="button" class="chat-del" onclick="delComment(${c.id})" title="Nachricht löschen" aria-label="Nachricht löschen"><i class="bi bi-trash3" aria-hidden="true"></i></button>`:''}</div><div class="chat-text">${chatBody(c.body)}</div></div></div>`}).join(''):'<div class="chat-empty">Noch keine Nachrichten. Schreib die erste!</div>';
+  $('tChatCount').textContent=chat.list.length?'('+chat.list.length+')':'';
+  if(scroll||near)box.scrollTop=box.scrollHeight;
+}
+async function loadChat(first){
+  const id=chat.task;if(!id)return;
+  const {data:rows,error}=await sb.from('task_comments').select('id,user_id,body,created_at').eq('task_id',id).order('id');
+  if(id!==chat.task)return;
+  if(error){
+    if(first){const missing=/task_comments|relation|schema cache/i.test(error.message||'');
+      $('tChatList').innerHTML=`<div class="chat-empty">${missing?'Der Chat ist noch nicht eingerichtet (supabase-update-14.sql in Supabase ausführen).':'Die Nachrichten konnten nicht geladen werden.'}</div>`;
+      $('tChatText').disabled=$('tChatSend').disabled=true}
+    return}
+  chat.counts[id]=rows.length;
+  const sig=rows.map(r=>r.id).join(',');
+  if(sig===chat.sig&&!first)return;
+  chat.sig=sig;chat.list=rows;renderChat(true);
+}
+function chatOpen(id){
+  chatClose();chat.task=id;chat.list=[];chat.sig='';chat.picked={};
+  $('tChat').hidden=!id;if(!id)return;
+  const ta=$('tChatText');ta.value='';
+  /* auch wer Aufgaben nur ansehen darf, darf schreiben (die Felder oben sind dann gesperrt) */
+  ta.disabled=false;$('tChatSend').disabled=false;
+  $('tChatHint').textContent=touchKb?'Mit @ erwähnst du jemanden, die Person bekommt eine Benachrichtigung.':'Enter sendet, Umschalt+Enter macht eine neue Zeile. Mit @ erwähnst du jemanden, die Person bekommt eine Benachrichtigung.';
+  renderChat(true);loadChat(true);
+  chat.timer=setInterval(()=>{if(document.visibilityState==='visible'&&chat.task)loadChat()},8000);
+}
+function chatClose(){clearInterval(chat.timer);chat.timer=null;chat.task=0;mentionClose()}
+async function sendComment(){
+  const ta=$('tChatText'),raw=ta.value.trim();
+  if(chat.busy||!raw||!chat.task)return;
+  chat.busy=true;$('tChatSend').disabled=true;
+  const {data:row,error}=await sb.from('task_comments').insert({task_id:chat.task,user_id:me.id,body:toTokens(raw)}).select('id,user_id,body,created_at').single();
+  chat.busy=false;$('tChatSend').disabled=false;
+  if(error){showToast(error.code==='23503'?'Die Aufgabe wird noch gespeichert. Bitte gleich noch einmal senden.':'Senden fehlgeschlagen: '+error.message,'danger');return}
+  chat.picked={};ta.value='';mentionClose();
+  chat.list.push(row);chat.sig=chat.list.map(r=>r.id).join(',');chat.counts[chat.task]=chat.list.length;
+  renderChat(true);ta.focus();
+}
+async function delComment(id){
+  if(!confirm('Diese Nachricht wirklich löschen?'))return;
+  const {error}=await sb.from('task_comments').delete().eq('id',id);
+  if(error)return showToast('Löschen fehlgeschlagen: '+error.message,'danger');
+  chat.list=chat.list.filter(c=>c.id!==id);chat.sig=chat.list.map(r=>r.id).join(',');chat.counts[chat.task]=chat.list.length;renderChat(false);
+}
+/* Anzahl der Nachrichten pro Aufgabe für die Karten */
+async function loadCounts(){
+  const {data:rows,error}=await sb.from('task_comments').select('task_id');
+  if(error||!rows)return;
+  chat.counts={};rows.forEach(r=>chat.counts[r.task_id]=(chat.counts[r.task_id]||0)+1);render();
+}
+/* Link aus der Benachrichtigung: aufgaben.html?task=123 öffnet die Aufgabe */
+function openFromUrl(){
+  const id=Number(new URLSearchParams(location.search).get('task'));if(!id)return;
+  try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(data.tasks.some(t=>t.id===id))editTask(id);else showToast('Diese Aufgabe gibt es nicht mehr.','warning');
+}
+/* @-Auswahl: Vorschläge beim Tippen, Zuständige der Aufgabe zuerst */
+const mp={items:[],idx:0,start:-1};
+function mentionClose(){const p=$('tMention');if(p)p.hidden=true;mp.items=[]}
+function mentionDraw(){
+  const t=data.tasks.find(x=>x.id===chat.task),asg=(t&&t.assignees)||[],p=$('tMention');
+  p.hidden=false;
+  p.innerHTML=mp.items.map((u,i)=>`<button type="button" role="option" data-i="${i}" class="${i===mp.idx?'on':''}" aria-selected="${i===mp.idx}">${avatarHtml(u,24)}<span>${esc(uName(u))}</span>${asg.includes(u.name)?'<small>zuständig</small>':''}</button>`).join('');
+}
+function mentionUpdate(){
+  const ta=$('tChatText'),pos=ta.selectionStart,m=/(^|\s)@([^\s@]{0,30})$/.exec(ta.value.slice(0,pos));
+  if(!m)return mentionClose();
+  const q=m[2].toLowerCase(),t=data.tasks.find(x=>x.id===chat.task),asg=(t&&t.assignees)||[];
+  mp.items=data.users.filter(u=>mentionable(u)&&u.id!==me.id&&(!q||(u.display||'').toLowerCase().includes(q)||u.name.toLowerCase().includes(q)))
+    .sort((a,b)=>(asg.includes(b.name)-asg.includes(a.name))||uName(a).localeCompare(uName(b),'de')).slice(0,6);
+  if(!mp.items.length)return mentionClose();
+  mp.start=pos-m[2].length-1;mp.idx=0;mentionDraw();
+}
+function mentionPick(i){
+  const u=mp.items[i];if(!u)return;
+  const ta=$('tChatText'),pos=ta.selectionStart,txt='@'+uName(u)+' ';
+  chat.picked[uName(u).toLowerCase()]=u.id;
+  ta.value=ta.value.slice(0,mp.start)+txt+ta.value.slice(pos);
+  const np=mp.start+txt.length;ta.setSelectionRange(np,np);ta.focus();mentionClose();
+}
+$('tChatText').addEventListener('input',mentionUpdate);
+$('tChatText').addEventListener('click',mentionUpdate);
+$('tChatText').addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='Home'||e.key==='End')mentionUpdate()});
+$('tChatText').addEventListener('keydown',e=>{
+  if(!$('tMention').hidden&&mp.items.length){
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mp.idx=(mp.idx+(e.key==='ArrowDown'?1:mp.items.length-1))%mp.items.length;mentionDraw();return}
+    if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();mentionPick(mp.idx);return}
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();mentionClose();return}
+  }
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!touchKb){e.preventDefault();sendComment()}   /* am Handy ist Enter ein Zeilenumbruch, gesendet wird mit dem Button */
+});
+$('tMention').addEventListener('mousedown',e=>e.preventDefault());   /* Fokus bleibt im Textfeld */
+$('tMention').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)mentionPick(Number(b.dataset.i))});
+$('taskModal').addEventListener('hidden.bs.modal',()=>{chatClose();render()});
+
 /* Platzhalter, bis die Daten da sind */
 $('topbar').innerHTML=skel.topbar();$('view').innerHTML=skel.board();
 init().then(()=>{data=DATA;me=ME;$('topbar').outerHTML=topbarHtml('aufgaben','Aufgaben',{fluid:true});$('bNew').hidden=!can('tasks','add');loadPrefs();
   if(!can('tasks','view')){$('view').innerHTML='<div class="panel p-4 text-center text-secondary">Du hast keinen Zugriff auf die Aufgaben.</div>';return}
-  render()});
+  render();openFromUrl();loadCounts()});
 </script>
 </body>
 

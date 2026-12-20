@@ -1,6 +1,18 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.7.0';
+const APP_VERSION = '2.8.0';
 const CHANGELOG = [
+  {
+    version: '2.8.0', date: '20.12.2026', title: 'Chat in den Aufgaben',
+    items: [
+      'Jede Aufgabe hat unten im Dialog einen Chat: Absprachen und Fragen direkt an der Aufgabe schreiben',
+      'Mit @ lässt sich jemand erwähnen, wie bei Discord oder WhatsApp. Zuständige der Aufgabe stehen in der Auswahl oben',
+      'Wer erwähnt wird, bekommt eine Benachrichtigung aufs Handy oder den PC. Ein Tipp darauf öffnet direkt die Aufgabe',
+      'Neue Einstellung: Benachrichtigung, wenn dich jemand erwähnt (Einstellungen, Benachrichtigungen)',
+      'Auf den Aufgaben-Karten steht, wie viele Nachrichten es gibt',
+      'Eigene Nachrichten lassen sich löschen, der Chef kann alle löschen',
+      'Voraussetzung: supabase-update-14.sql muss in Supabase ausgeführt werden'
+    ]
+  },
   {
     version: '2.7.0', date: '20.12.2026', title: 'Zeit-Tracking und Status „Pausiert“',
     items: [

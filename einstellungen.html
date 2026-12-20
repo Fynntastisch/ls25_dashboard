@@ -175,7 +175,7 @@ document.querySelectorAll('input[name=theme]').forEach(r=>r.addEventListener('ch
 }));
 
 /* ---------- Benachrichtigungen ---------- */
-const PUSH_TYPES=[['assigned','dir eine Aufgabe zugewiesen wird'],['removed','dir eine Aufgabe abgenommen wird'],['due','eine deiner Aufgaben bald fällig ist'],['update','es ein neues Update gibt']];
+const PUSH_TYPES=[['assigned','dir eine Aufgabe zugewiesen wird'],['removed','dir eine Aufgabe abgenommen wird'],['due','eine deiner Aufgaben bald fällig ist'],['mention','dich jemand in einer Aufgabe erwähnt'],['update','es ein neues Update gibt']];
 const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64ToBytes=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 /* Gerät mit dem aktuellen Schlüssel verbinden (eine alte Verbindung mit anderem Schlüssel wird ersetzt) */
