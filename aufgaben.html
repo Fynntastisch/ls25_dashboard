@@ -34,6 +34,16 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 @media (prefers-reduced-motion:reduce){.chip.work.run::before{animation:none}}
 /* Chat in der Aufgabe */
 .chat{border-top:1px solid var(--line);padding-top:.9rem}
+.chat-rx{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin-top:.35rem}
+.rx{display:inline-flex;align-items:center;gap:.3rem;border:1px solid var(--line);background:var(--card-bg);color:var(--surface-ink);border-radius:999px;padding:.05rem .5rem;font-size:.82rem;line-height:1.55}
+.rx:hover,.rx:focus-visible{border-color:var(--hay)}
+.rx.on{border-color:var(--hay);background:rgba(240,180,41,.28)}
+.rx-add{color:var(--surface-muted);padding:.05rem .45rem}
+.emoji-pop{position:fixed;z-index:1090;width:min(272px,calc(100vw - 16px));display:grid;grid-template-columns:repeat(6,1fr);gap:.15rem;padding:.4rem;background:var(--card-bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.emoji-pop[hidden]{display:none}
+.emoji-pop button{border:0;background:none;border-radius:8px;font-size:1.3rem;line-height:1;padding:.35rem 0}
+.emoji-pop button:hover,.emoji-pop button:focus-visible{background:rgba(240,180,41,.25)}
+.emoji-pop button.on{background:rgba(240,180,41,.4)}
 .chat-list{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:.6rem;margin-bottom:.6rem;padding-right:.15rem}
 .chat-empty{color:var(--surface-muted);font-size:.9rem}
 .chat-msg{display:flex;gap:.55rem;align-items:flex-start}
@@ -121,6 +131,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
         <button type="button" class="btn btn-hay" id="tChatSend" onclick="sendComment()" title="Senden" aria-label="Nachricht senden"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
       </div>
       <div class="form-text" id="tChatHint"></div>
+      <div class="emoji-pop" id="tEmoji" role="dialog" aria-label="Reaktion wählen" hidden></div>
     </section>
   </div>
   <div class="modal-footer">
@@ -294,7 +305,10 @@ function delTask(){
   if(confirm(`Aufgabe „${t.title}“ wirklich löschen?`)){data.tasks=data.tasks.filter(x=>x.id!==id);save();tm().hide();render()}}
 
 /* ===== Chat in der Aufgabe (Kommentare) mit Erwähnungen ===== */
-const chat={task:0,list:[],counts:{},timer:null,busy:false,sig:'',picked:{}};
+const chat={task:0,list:[],counts:{},timer:null,busy:false,sig:'',picked:{},react:{},rxOk:true,pend:0};
+/* Reaktionen: Auswahl wie bei WhatsApp/Discord */
+const RX_SET=['👍','❤️','😂','😮','😢','🙏','🎉','🔥','👏','✅','❌','👀','😍','🤔','😅','😡','🚜','🌾','🐄','👎','💪','🙌','😎','🤝','⭐','💯','😴','🥳','😬','🎄'];
+const sigOf=(l,r)=>l.map(c=>c.id).join(',')+'|'+Object.keys(r).sort().map(k=>k+':'+r[k].map(x=>x.user_id+x.emoji).sort().join(',')).join(';');
 const touchKb=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
 const uById=id=>data.users.find(u=>u.id===id);
 const uName=u=>u?(u.display||u.name):'Gelöschter Account';
@@ -312,29 +326,46 @@ function toTokens(text){
   const re=new RegExp('(^|[^\\p{L}\\p{N}_])@('+pairs.map(p=>escRe(p[0])).join('|')+')(?![\\p{L}\\p{N}_])','giu');
   return text.replace(re,(m,pre,n)=>{const k=n.toLowerCase(),p=chat.picked[k]?[0,chat.picked[k]]:pairs.find(x=>x[0].toLowerCase()===k);return p?pre+'@['+p[1]+']':m});
 }
+/* Reaktionen einer Nachricht als Chips (Emoji + Anzahl), dazu der Knopf zum Reagieren */
+function rxHtml(c){
+  const groups=[];
+  (chat.react[c.id]||[]).forEach(x=>{let g=groups.find(y=>y.e===x.emoji);if(!g)groups.push(g={e:x.emoji,u:[]});g.u.push(x.user_id)});
+  const chips=groups.map(g=>{const mine=g.u.includes(me.id),names=g.u.map(id=>uName(uById(id))).join(', ');
+    return `<button type="button" class="rx${mine?' on':''}" data-c="${c.id}" data-e="${esc(g.e)}" aria-pressed="${mine}" title="${esc(names)}" aria-label="${esc(g.e)} von ${esc(names)}">${esc(g.e)} <span>${g.u.length}</span></button>`}).join('');
+  const add=chat.rxOk?`<button type="button" class="rx rx-add" data-c="${c.id}" title="Reagieren" aria-label="Mit Emoji reagieren"><i class="bi bi-emoji-smile" aria-hidden="true"></i></button>`:'';
+  return chips||add?`<div class="chat-rx">${chips}${add}</div>`:'';
+}
+/* chat.list ist nach neuesten Nachrichten sortiert: die neueste steht oben */
 function renderChat(scroll){
-  const box=$('tChatList'),near=box.scrollHeight-box.scrollTop-box.clientHeight<60;
+  const box=$('tChatList'),st=box.scrollTop,nearTop=st<60;
   box.innerHTML=chat.list.length?chat.list.map(c=>{const u=uById(c.user_id),del=c.user_id===me.id||me.role==='chef';
-    return `<div class="chat-msg">${avatarHtml(u,30)}<div class="chat-bubble"><div class="chat-meta"><strong>${esc(uName(u))}</strong><span>${fmtTime(c.created_at)}</span>${del?`<button type="button" class="chat-del" onclick="delComment(${c.id})" title="Nachricht löschen" aria-label="Nachricht löschen"><i class="bi bi-trash3" aria-hidden="true"></i></button>`:''}</div><div class="chat-text">${chatBody(c.body)}</div></div></div>`}).join(''):'<div class="chat-empty">Noch keine Nachrichten. Schreib die erste!</div>';
+    return `<div class="chat-msg">${avatarHtml(u,30)}<div class="chat-bubble"><div class="chat-meta"><strong>${esc(uName(u))}</strong><span>${fmtTime(c.created_at)}</span>${del?`<button type="button" class="chat-del" onclick="delComment(${c.id})" title="Nachricht löschen" aria-label="Nachricht löschen"><i class="bi bi-trash3" aria-hidden="true"></i></button>`:''}</div><div class="chat-text">${chatBody(c.body)}</div>${rxHtml(c)}</div></div>`}).join(''):'<div class="chat-empty">Noch keine Nachrichten. Schreib die erste!</div>';
   $('tChatCount').textContent=chat.list.length?'('+chat.list.length+')':'';
-  if(scroll||near)box.scrollTop=box.scrollHeight;
+  box.scrollTop=(scroll||nearTop)?0:st;
 }
 async function loadChat(first){
-  const id=chat.task;if(!id)return;
-  const {data:rows,error}=await sb.from('task_comments').select('id,user_id,body,created_at').eq('task_id',id).order('id');
+  const id=chat.task;if(!id||chat.pend>0)return;
+  const {data:rows,error}=await sb.from('task_comments').select('id,user_id,body,created_at').eq('task_id',id).order('id',{ascending:false});
   if(id!==chat.task)return;
   if(error){
     if(first){const missing=/task_comments|relation|schema cache/i.test(error.message||'');
       $('tChatList').innerHTML=`<div class="chat-empty">${missing?'Der Chat ist noch nicht eingerichtet (supabase-update-14.sql in Supabase ausführen).':'Die Nachrichten konnten nicht geladen werden.'}</div>`;
       $('tChatText').disabled=$('tChatSend').disabled=true}
     return}
+  let react=chat.react;
+  if(rows.length){
+    const r=await sb.from('task_comment_reactions').select('comment_id,user_id,emoji,created_at').in('comment_id',rows.map(x=>x.id)).order('created_at');
+    if(id!==chat.task||chat.pend>0)return;
+    if(!r.error){react={};r.data.forEach(x=>(react[x.comment_id]||(react[x.comment_id]=[])).push({user_id:x.user_id,emoji:x.emoji,created_at:x.created_at}));chat.rxOk=true}
+    else if(/task_comment_reactions|relation|schema cache/i.test(r.error.message||'')){react={};chat.rxOk=false}   /* Update 16 fehlt: Reaktionen ausblenden */
+  }else react={};
   chat.counts[id]=rows.length;
-  const sig=rows.map(r=>r.id).join(',');
+  const sig=sigOf(rows,react);
   if(sig===chat.sig&&!first)return;
-  chat.sig=sig;chat.list=rows;renderChat(true);
+  chat.sig=sig;chat.list=rows;chat.react=react;renderChat(first);
 }
 function chatOpen(id){
-  chatClose();chat.task=id;chat.list=[];chat.sig='';chat.picked={};
+  chatClose();chat.task=id;chat.list=[];chat.sig='';chat.picked={};chat.react={};chat.rxOk=true;chat.pend=0;
   $('tChat').hidden=!id;if(!id)return;
   const ta=$('tChatText');ta.value='';
   /* auch wer Aufgaben nur ansehen darf, darf schreiben (die Felder oben sind dann gesperrt) */
@@ -343,7 +374,7 @@ function chatOpen(id){
   renderChat(true);loadChat(true);
   chat.timer=setInterval(()=>{if(document.visibilityState==='visible'&&chat.task)loadChat()},8000);
 }
-function chatClose(){clearInterval(chat.timer);chat.timer=null;chat.task=0;mentionClose()}
+function chatClose(){clearInterval(chat.timer);chat.timer=null;chat.task=0;mentionClose();rxClose()}
 async function sendComment(){
   const ta=$('tChatText'),raw=ta.value.trim();
   if(chat.busy||!raw||!chat.task)return;
@@ -352,14 +383,14 @@ async function sendComment(){
   chat.busy=false;$('tChatSend').disabled=false;
   if(error){showToast(error.code==='23503'?'Die Aufgabe wird noch gespeichert. Bitte gleich noch einmal senden.':'Senden fehlgeschlagen: '+error.message,'danger');return}
   chat.picked={};ta.value='';mentionClose();
-  chat.list.push(row);chat.sig=chat.list.map(r=>r.id).join(',');chat.counts[chat.task]=chat.list.length;
+  chat.list.unshift(row);chat.sig=sigOf(chat.list,chat.react);chat.counts[chat.task]=chat.list.length;   /* neueste Nachricht kommt nach oben */
   renderChat(true);ta.focus();
 }
 async function delComment(id){
   if(!confirm('Diese Nachricht wirklich löschen?'))return;
   const {error}=await sb.from('task_comments').delete().eq('id',id);
   if(error)return showToast('Löschen fehlgeschlagen: '+error.message,'danger');
-  chat.list=chat.list.filter(c=>c.id!==id);chat.sig=chat.list.map(r=>r.id).join(',');chat.counts[chat.task]=chat.list.length;renderChat(false);
+  chat.list=chat.list.filter(c=>c.id!==id);delete chat.react[id];chat.sig=sigOf(chat.list,chat.react);chat.counts[chat.task]=chat.list.length;renderChat(false);
 }
 /* Anzahl der Nachrichten pro Aufgabe für die Karten */
 async function loadCounts(){
@@ -373,6 +404,43 @@ function openFromUrl(){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(data.tasks.some(t=>t.id===id))editTask(id);else showToast('Diese Aufgabe gibt es nicht mehr.','warning');
 }
+/* Reaktionen: antippen schaltet die eigene Reaktion um (hinzufügen / entfernen) */
+async function toggleReaction(cid,emoji){
+  if(!chat.task)return;
+  const arr=chat.react[cid]||(chat.react[cid]=[]),i=arr.findIndex(x=>x.user_id===me.id&&x.emoji===emoji),had=i>=0;
+  if(had)arr.splice(i,1);else arr.push({user_id:me.id,emoji,created_at:new Date().toISOString()});
+  chat.sig=sigOf(chat.list,chat.react);chat.pend++;renderChat(false);
+  const q=had?sb.from('task_comment_reactions').delete().eq('comment_id',cid).eq('user_id',me.id).eq('emoji',emoji)
+             :sb.from('task_comment_reactions').insert({comment_id:cid,user_id:me.id,emoji});
+  const {error}=await q;chat.pend--;
+  if(error&&!(error.code==='23505'&&!had)){   /* "gibt es schon" ist kein Fehler */
+    const a=chat.react[cid]||(chat.react[cid]=[]);
+    if(had)a.push({user_id:me.id,emoji,created_at:new Date().toISOString()});else{const j=a.findIndex(x=>x.user_id===me.id&&x.emoji===emoji);if(j>=0)a.splice(j,1)}
+    chat.sig=sigOf(chat.list,chat.react);renderChat(false);
+    const missing=/task_comment_reactions|relation|schema cache/i.test(error.message||'');
+    showToast(missing?'Reaktionen sind noch nicht eingerichtet (supabase-update-16.sql in Supabase ausführen).':error.code==='23503'?'Diese Nachricht gibt es nicht mehr.':'Reaktion fehlgeschlagen: '+error.message,'danger')}
+}
+const rp={c:0};
+function rxClose(){const p=$('tEmoji');if(p)p.hidden=true;rp.c=0}
+function rxOpen(cid,btn){
+  const p=$('tEmoji');
+  if(!p.hidden&&rp.c===cid)return rxClose();
+  const mine=(chat.react[cid]||[]).filter(x=>x.user_id===me.id).map(x=>x.emoji);
+  p.innerHTML=RX_SET.map(e=>`<button type="button" data-e="${esc(e)}" class="${mine.includes(e)?'on':''}" aria-pressed="${mine.includes(e)}" aria-label="${esc(e)}">${esc(e)}</button>`).join('');
+  rp.c=cid;p.hidden=false;
+  const r=btn.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  p.style.top=Math.max(8,(r.bottom+6+h>innerHeight-8)?r.top-h-6:r.bottom+6)+'px';
+  const f=p.querySelector('button');if(f)f.focus({preventScroll:true});
+}
+$('tChatList').addEventListener('click',e=>{const b=e.target.closest('button.rx');if(!b)return;const c=Number(b.dataset.c);
+  if(b.classList.contains('rx-add'))rxOpen(c,b);else{rxClose();toggleReaction(c,b.dataset.e)}});
+$('tEmoji').addEventListener('click',e=>{const b=e.target.closest('button[data-e]');if(!b)return;const c=rp.c;rxClose();if(c)toggleReaction(c,b.dataset.e)});
+document.addEventListener('click',e=>{if(!$('tEmoji').hidden&&!e.target.closest('#tEmoji')&&!e.target.closest('.rx-add'))rxClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('tEmoji').hidden){e.preventDefault();e.stopPropagation();rxClose()}},true);   /* Esc schließt zuerst nur die Auswahl */
+$('tChatList').addEventListener('scroll',rxClose,{passive:true});
+$('taskModal').querySelector('.modal-body').addEventListener('scroll',rxClose,{passive:true});
+window.addEventListener('resize',rxClose);
 /* @-Auswahl: Vorschläge beim Tippen, Zuständige der Aufgabe zuerst */
 const mp={items:[],idx:0,start:-1};
 function mentionClose(){const p=$('tMention');if(p)p.hidden=true;mp.items=[]}
