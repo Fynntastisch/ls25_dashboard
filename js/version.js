@@ -1,6 +1,16 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.8.0';
+const APP_VERSION = '2.9.0';
 const CHANGELOG = [
+  {
+    version: '2.9.0', date: '20.12.2026', title: 'Chat: neueste Nachricht oben und Reaktionen',
+    items: [
+      'Im Aufgaben-Chat steht die neueste Nachricht jetzt oben, ältere folgen darunter',
+      'Auf Nachrichten lässt sich mit Emoji reagieren, wie bei WhatsApp und Discord',
+      'Unter der Nachricht steht jede Reaktion mit der Anzahl, ein Tipp darauf fügt deine Reaktion hinzu oder nimmt sie wieder weg',
+      'Wer reagiert hat, steht im Hinweis beim Darüberfahren (am Handy beim langen Drücken)',
+      'Voraussetzung: supabase-update-16.sql muss in Supabase ausgeführt werden'
+    ]
+  },
   {
     version: '2.8.0', date: '20.12.2026', title: 'Chat in den Aufgaben',
     items: [
