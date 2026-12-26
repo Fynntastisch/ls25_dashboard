@@ -1,6 +1,14 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.9.1';
+const APP_VERSION = '2.10.0';
 const CHANGELOG = [
+  {
+    version: '2.10.0', date: '26.12.2026', title: 'Texteditor für Infobeiträge',
+    items: [
+      'Beiträge lassen sich fett, kursiv und unterstrichen formatieren, dazu Überschriften',
+      'Aufzählungen und Nummerierungen, „- “ am Zeilenanfang wird zum Aufzählungspunkt',
+      'Tabellen einfügen und um Zeilen und Spalten erweitern'
+    ]
+  },
   {
     version: '2.9.1', date: '26.12.2026', title: 'Angemeldet bleiben und Benachrichtigungen',
     items: [

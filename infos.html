@@ -27,12 +27,12 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 .post-tile:hover{transform:translateY(-2px)}
 .post-tile:focus-visible{outline:3px solid var(--hay);outline-offset:2px}
 .preview{display:-webkit-box;-webkit-line-clamp:3;line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:#4a3f33;overflow-wrap:anywhere}
-#rBody{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <script src="js/theme-init.js"></script>
 <link rel="stylesheet" href="css/responsive.css">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/editor.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#18110a">
 <link rel="icon" type="image/png" href="img/icons/icon-192.png">
@@ -70,7 +70,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
   <div class="modal-body vstack gap-3">
     <input type="hidden" id="pId">
     <div><label class="form-label" for="pName">Titel</label><input class="form-control" id="pName" required></div>
-    <div><label class="form-label" for="pBody">Text</label><textarea class="form-control" id="pBody" rows="10" required></textarea><div class="form-text">Zeilenumbrüche bleiben erhalten.</div></div>
+    <div><div class="form-label" id="pBodyLabel">Text</div><div id="rtBar" class="d-flex flex-wrap gap-1 mb-2"><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('bold')" title="Fett" aria-label="Fett"><i class="bi bi-type-bold" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('italic')" title="Kursiv" aria-label="Kursiv"><i class="bi bi-type-italic" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('underline')" title="Unterstrichen" aria-label="Unterstrichen"><i class="bi bi-type-underline" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtHeading()" title="Überschrift" aria-label="Überschrift"><i class="bi bi-type-h3" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('insertUnorderedList')" title="Aufzählung" aria-label="Aufzählung"><i class="bi bi-list-ul" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('insertOrderedList')" title="Nummerierung" aria-label="Nummerierung"><i class="bi bi-list-ol" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtTable()" title="Tabelle einfügen" aria-label="Tabelle einfügen"><i class="bi bi-table" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtRow()" title="Zeile darunter" aria-label="Zeile darunter">+ Zeile</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCol()" title="Spalte rechts" aria-label="Spalte rechts">+ Spalte</button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtDelTable()" title="Tabelle löschen" aria-label="Tabelle löschen">Tabelle <i class="bi bi-trash" aria-hidden="true"></i></button><button type="button" class="btn btn-outline-secondary btn-sm" onclick="rtCmd('undo')" title="Rückgängig" aria-label="Rückgängig"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i></button></div><div class="form-control" id="pBody" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="pBodyLabel"></div><div class="form-text">„- “ am Zeilenanfang startet eine Aufzählung.</div></div>
   </div>
   <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Abbrechen</button><button class="btn btn-hay">Speichern</button></div>
 </form></div></div>
@@ -78,6 +78,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/data.js"></script>
+<script src="js/editor.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/version.js"></script>
@@ -95,7 +96,7 @@ function render(){
   $('posts').innerHTML=list.length?list.map(p=>`<article class="post post-tile" tabindex="0" role="button" onclick="openPost(${p.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPost(${p.id})}">
     <h2>${esc(p.title)}</h2>
     <div class="small text-secondary mb-2">Erstellt von ${esc(p.author?dispName(p.author):'Unbekannt')} · ${fmt(p.created)} Uhr${p.edited?`<br>Zuletzt bearbeitet von ${esc(dispName(p.edited))} · ${fmt(p.updated)} Uhr`:''}</div>
-    <div class="preview">${esc(p.body)}</div>
+    <div class="preview">${esc(rtText(p.body))}</div>
     <div class="mt-2 small fw-semibold">Weiterlesen →</div>
   </article>`).join(''):'<div class="post text-center text-secondary">Noch keine Beiträge.</div>';
 }
@@ -107,7 +108,7 @@ function openPost(id){
   const p=data.posts.find(x=>x.id===id);openId=id;
   $('rTitle').textContent=p.title;
   $('rMeta').innerHTML=`Erstellt von ${esc(p.author?dispName(p.author):'Unbekannt')} · ${fmt(p.created)} Uhr${p.edited?`<br>Zuletzt bearbeitet von ${esc(dispName(p.edited))} · ${fmt(p.updated)} Uhr`:''}`;
-  $('rBody').textContent=p.body;
+  $('rBody').innerHTML=rtHtml(p.body);
   $('rEdit').hidden=!can('posts','edit');$('rDel').hidden=!can('posts','delete');
   rdm().show();
 }
@@ -116,10 +117,11 @@ const editFromRead=()=>afterRead(editPost);
 const delFromRead=()=>afterRead(delPost);
 
 const pm=()=>bootstrap.Modal.getOrCreateInstance($('postModal'));
-function newPost(){if(!can('posts','add'))return;$('pId').value='';$('pName').value='';$('pBody').value='';$('pTitle').textContent='Neuer Beitrag';pm().show()}
-function editPost(id){const p=data.posts.find(x=>x.id===id);$('pId').value=id;$('pName').value=p.title;$('pBody').value=p.body;$('pTitle').textContent='Beitrag bearbeiten';pm().show()}
+function newPost(){if(!can('posts','add'))return;$('pId').value='';$('pName').value='';$('pBody').innerHTML='';$('pTitle').textContent='Neuer Beitrag';pm().show()}
+function editPost(id){const p=data.posts.find(x=>x.id===id);$('pId').value=id;$('pName').value=p.title;$('pBody').innerHTML=rtHtml(p.body);$('pTitle').textContent='Beitrag bearbeiten';pm().show()}
 function savePost(e){e.preventDefault();
-  const id=Number($('pId').value),now=new Date().toISOString(),title=$('pName').value.trim(),body=$('pBody').value.trim();
+  const id=Number($('pId').value),now=new Date().toISOString(),title=$('pName').value.trim(),body=RT+rtClean($('pBody').innerHTML);
+  if(!rtText(body)){showToast('Bitte einen Text eingeben.','warning');return}
   if(id){const p=data.posts.find(x=>x.id===id);if(p.title!==title||p.body!==body)Object.assign(p,{title,body,updated:now,edited:me.name})}
   else data.posts.push({id:Date.now(),title,body,author:me.name,created:now,updated:now});
   save();pm().hide();render()}
