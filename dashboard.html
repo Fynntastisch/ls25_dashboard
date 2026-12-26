@@ -81,7 +81,7 @@ const FARMS={haupt:'Hauptfarm',neben:'Nebenfarm'};
 let data;
 const save=()=>store.save(data);
 let S={user:null,farm:['haupt','neben'].includes(location.hash.slice(1))?location.hash.slice(1):null,cat:'Alle',q:'',sort:'marke',dir:1};
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isChef=()=>S.user&&S.user.role==='chef';

@@ -105,7 +105,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 
 const TABS=[['uebersicht','Übersicht','speedometer2'],['aktivitaet','Aktivität','activity'],['erledigt','Erledigt','check2-circle'],['ueberzogen','Überzogen','alarm'],['erfolge','Erfolge','trophy']];
 const WD=['Mo','Di','Mi','Do','Fr','Sa','So'];

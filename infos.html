@@ -88,7 +88,7 @@ const save=()=>store.save(data);
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=d=>new Date(d).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'});
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 
 function render(){
   const list=[...data.posts].sort((a,b)=>String(b.created).localeCompare(String(a.created)));

@@ -1,6 +1,14 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '2.9.1';
 const CHANGELOG = [
+  {
+    version: '2.9.1', date: '26.12.2026', title: 'Angemeldet bleiben und Benachrichtigungen',
+    items: [
+      '„Abmelden“ meldet nur noch das Gerät ab, auf dem du tippst',
+      'Bei schlechtem Netz wirst du nicht mehr abgemeldet',
+      'Verlorene Benachrichtigungs-Verbindungen werden beim Öffnen neu aufgebaut'
+    ]
+  },
   {
     version: '2.9.0', date: '20.12.2026', title: 'Chat: neueste Nachricht oben und Reaktionen',
     items: [

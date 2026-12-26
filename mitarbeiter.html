@@ -96,7 +96,7 @@ const DEFAULT_PERMS={vehicles:{view:true,add:true,edit:true,delete:false},tasks:
 let data,me;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 const isChef=()=>me.role==='chef';
 const canReset=u=>u.id!==me.id&&(isChef()||['mitarbeiter','test'].includes(u.role));
 const activeChefs=()=>data.users.filter(u=>u.role==='chef'&&u.active).length;

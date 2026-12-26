@@ -71,11 +71,15 @@ function takeSnapshot() {
 
 async function init(opts = {}) {
   const never = new Promise(() => {});
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session }, error: authErr } = await sb.auth.getSession();
+  /* Kein Netz beim Erneuern der Anmeldung: nicht zur Anmeldung schicken, die Sitzung ist noch gespeichert */
+  if (!session && authErr && authErr.name === 'AuthRetryableFetchError') { alert('Keine Verbindung zum Server. Bitte gleich noch einmal versuchen.'); return never; }
   if (!session) { location.replace('index.html'); return never; }
 
-  const { data: me } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  if (!me || !me.active) { await sb.auth.signOut(); location.replace('index.html?gesperrt=1'); return never; }
+  const { data: me, error: meErr } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  /* Ein Ladefehler ist keine Sperre: angemeldet bleiben */
+  if (meErr) { alert('Die Daten konnten nicht geladen werden: ' + meErr.message); return never; }
+  if (!me || !me.active) { await sb.auth.signOut({ scope: 'local' }); location.replace('index.html?gesperrt=1'); return never; }
 
   const [pr, ve, ta, po] = await Promise.all([
     sb.from('profiles').select('*').order('username'),

@@ -116,7 +116,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ROLES={chef:'Chef',dev:'Developer',mitarbeiter:'Mitarbeiter',test:'Test'};
 const FARMS={haupt:'Hauptfarm',neben:'Nebenfarm',beide:'Beide Farmen'};
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 
 /* ---------- Profilbild ---------- */
 function renderAvatar(){

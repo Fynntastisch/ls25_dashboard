@@ -69,7 +69,7 @@ body{background:linear-gradient(rgba(243,239,228,.9),rgba(243,239,228,.9)),url(i
 let data,me,timer=null,busy=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function logout(){sb.auth.signOut().then(()=>location.href='index.html')}
+function logout(){sb.auth.signOut({scope:'local'}).then(()=>location.href='index.html')}
 const MB=1024*1024;
 const fmtBytes=b=>b==null?'–':b>=1024**3?(b/1024**3).toFixed(2)+' GB':b>=MB?(b/MB).toFixed(1)+' MB':b>=1024?Math.round(b/1024)+' KB':b+' B';
 const fmtDur=ms=>{const m=Math.floor(ms/60000),d=Math.floor(m/1440),h=Math.floor((m%1440)/60);return d?`${d} Tg. ${h} Std.`:h?`${h} Std. ${m%60} Min.`:`${m} Min.`};

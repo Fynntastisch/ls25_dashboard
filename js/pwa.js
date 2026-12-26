@@ -5,6 +5,9 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
 }
 
+/* Die installierte App bittet den Browser, Anmeldung und Einstellungen nicht automatisch zu löschen */
+if (IS_APP && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
 function toggleInstall(show) {
   document.querySelectorAll('[data-install]').forEach(b => b.classList.toggle('d-none', !show));
 }
@@ -42,8 +45,9 @@ async function syncPush() {
     if (localStorage.getItem('ls25_push_user') !== ME.id) return;
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
-    if (!sub) return;
     const key = pushKeyBytes(VAPID_PUBLIC_KEY);
+    /* Verbindung vom Browser verworfen, obwohl eingeschaltet: neu verbinden */
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const cur = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
     if (!cur || cur.length !== key.length || cur.some((v, i) => v !== key[i])) {
       await sub.unsubscribe();
