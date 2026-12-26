@@ -1,0 +1,5 @@
+#pBody{min-height:14rem;height:auto;overflow-wrap:anywhere;overflow-x:auto}
+#rBody{overflow-wrap:anywhere;overflow-x:auto}
+:is(#pBody,#rBody) h3{font-size:1.2rem;margin:.75rem 0 .5rem}
+:is(#pBody,#rBody) table{width:100%;border-collapse:collapse;margin:.5rem 0}
+:is(#pBody,#rBody) :is(th,td){border:1px solid var(--bs-border-color,#999);padding:.3rem .5rem;min-width:4rem;vertical-align:top}
