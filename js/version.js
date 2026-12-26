@@ -1,6 +1,14 @@
 /* Version und Update-Hinweise. Bei jedem Update hier oben einen Eintrag ergänzen und APP_VERSION anpassen. */
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.11.0';
 const CHANGELOG = [
+  {
+    version: '2.11.0', date: '26.12.2026', title: 'Neue Benachrichtigungen',
+    items: [
+      'Meldung, wenn sich der Status einer deiner Aufgaben ändert',
+      'Meldung, wenn eine Aufgabe überfällig wird, und noch einmal einen Tag später',
+      'Beides lässt sich in den Einstellungen abschalten'
+    ]
+  },
   {
     version: '2.10.0', date: '26.12.2026', title: 'Texteditor für Infobeiträge',
     items: [
